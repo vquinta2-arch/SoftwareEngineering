@@ -1,4 +1,4 @@
-CIA
+BLAB LBAH AFBEFBW
 C - Confidentiality
 I - Integrity
 A - Availability
@@ -32,3 +32,4 @@ e.g. Bob must only be able to access Bob's account
 
 Q4: Software - Cryptography, protocols, access control are all implemented in Software
 e.g. Malware, SQL injection attacks, XSS attacks, etc.
+
