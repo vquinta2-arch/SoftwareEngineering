@@ -6,9 +6,9 @@ CREATE TABLE Users(
 	UserID INT PRIMARY KEY NOT NULL,
     First_Name VARCHAR(100) NOT NULL,
     Last_Name VARCHAR(100) NOT NULL,
-    DoB DATE,
+    Date_of_Birth DATE,
     Phone_Number VARCHAR(12),
-    Email VARCHAR(100) NOT NULL,
+    Email VARCHAR(100) NOT NULL UNIQUE,
     User_Password VARCHAR(100) NOT NULL
 );
 --
@@ -35,6 +35,7 @@ CREATE TABLE Classes(
     Class_Date DATE NOT NULL,
     Class_Start_Time TIME NOT NULL,
     Class_End_Time TIME NOT NULL,
+	EquipmentID,
     Capacity INT NOT NULL,
     CONSTRAINT FK_Classes_InstructID FOREIGN KEY (InstructID) REFERENCES Instructors(InstructID),
 	PRIMARY KEY (ClassID, FacilityID)
@@ -45,7 +46,7 @@ CREATE TABLE Equipment(
     FacilityID INT NOT NULL,
     Amount INT NOT NULL,
 	Equipment_Name VARCHAR(100) NOT NULL,
-    Notes VARCHAR(100) NOT NULL,
+    Maintenance_Notes VARCHAR(100) NOT NULL,
     CONSTRAINT FK_Equipment_FacilityID FOREIGN KEY (FacilityID) REFERENCES Facilities(FacilityID),
     PRIMARY KEY (EquipmentID, FacilityID)
 );
