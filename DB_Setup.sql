@@ -73,3 +73,4 @@ CREATE TABLE Equipment_Reservations(
 	EquipmentID INT NOT NULL,
 	CONSTRAINT FK_Eq_Reservation_ClassID FOREIGN KEY (ClassID) REFERENCES Classes(ClassID),
 	CONSTRAINT FK_Eq_Reservations_EquipmentID FOREIGN KEY (EquipmentID) REFERENCES Equipment(EquipmentID)
+);
