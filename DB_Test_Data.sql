@@ -8,23 +8,27 @@ INSERT INTO Users (First_Name, Last_Name, Date_of_Birth, Phone_Number, Email, Us
 ("default", "account", "2026-01-29", "512-432-5656", "default@gmail.com", "default1");
 
 -- create 3 instructors
-INSERT INTO Instructors () VALUES
+INSERT INTO Instructors (UserID, Profession) VALUES
 ();
 
 
 -- create 3 facilities
-INSERT INTO Facilities () VALUES
+INSERT INTO Facilities (Facility_Name, Address, Phone_Number, Facility_Type) VALUES
 ();
 
 -- create 3 classes, one for each facility
-INSERT INTO Classes () VALUES
+INSERT INTO Classes (InstructID, FacilityID, Class_Date, Class_Start_Time, Class_End_Time, Capacity) VALUES
 ();
 
 -- create 3 equipments, one for each facility
-INSERT INTO Equipment () VALUES
+INSERT INTO Equipment (FacilityID, Amount, Equipment_Name, Maintenance_Notes) VALUES
+();
+
+-- create 3 Reservations
+INSERT INTO Reservations (ClassID, UserID) VALUES
 ();
 
 -- create 3 equipment reservations
-INSERT INTO Equipment_Reservations () VALUES
+INSERT INTO Equipment_Reservations (ClassID, EquipmentID) VALUES
 ();
 
