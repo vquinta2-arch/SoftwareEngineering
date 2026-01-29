@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Manage Classes</title>
+<script>
+    // JavaScript to handle form submission and class management
+    document.getElementById('classForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        const className = document.getElementById('className').value;
+        // Logic to add or drop class
+    });
+
+    document.getElementById('searchButton').addEventListener('click', function() {
+        const searchTerm = document.getElementById('searchClass').value;
+        // Logic to search for classes
+    });
+</script>
+</head>
+
+<body>
+
+<h1>This is a Heading</h1>
+<p>This is a paragraph.</p>
+
+
+<h1>Inventory Page</h1>
+
+<h2>Manage Workout Classes</h2>
+
+<div>
+    <h3>Add or Drop a Class</h3>
+    <form id="classForm">
+        <label for="className">Class Name:</label>
+        <input type="text" id="className" name="className" required>
+        <button type="submit">Add/Drop Class</button>
+    </form>
+</div>
+
+<div>
+    <h3>Class History</h3>
+    <ul id="classHistory">
+        <!-- Class history will be populated here -->
+    </ul>
+</div>
+
+<div>
+    <h3>Upcoming Classes</h3>
+    <ul id="upcomingClasses">
+        <!-- Upcoming classes will be populated here -->
+    </ul>
+</div>
+
+<div>
+    <h3>Types of Classes Around Austin</h3>
+    <ul id="classTypes">
+        <li>Yoga</li>
+        <li>Pilates</li>
+        <li>HIIT</li>
+        <li>Dance</li>
+        <li>Strength Training</li>
+    </ul>
+</div>
+
+<div>
+    <h3>Search for Classes</h3>
+    <input type="text" id="searchClass" placeholder="Search classes...">
+    <button id="searchButton">Search</button>
+</div>
+
+
+
+</body>
+</html>
