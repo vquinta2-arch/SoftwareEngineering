@@ -3,7 +3,7 @@ CREATE DATABASE IF NOT EXISTS FusionFitness;
 USE FusionFitness;
 
 CREATE TABLE Users(
-	UserID INT PRIMARY KEY NOT NULL,
+	UserID INT PRIMARY KEY AUTO_INCREMENT NOT NULL,
     First_Name NVARCHAR(100) NOT NULL,
     Last_Name NVARCHAR(100) NOT NULL,
     Date_of_Birth DATE,
@@ -11,38 +11,45 @@ CREATE TABLE Users(
     Email VARCHAR(100) NOT NULL UNIQUE,
     User_Password NVARCHAR(100) NOT NULL
 );
+
+ALTER TABLE Users AUTO_INCREMENT = 1000;
 --
 CREATE TABLE Instructors(
-	InstructID INT NOT NULL,
+	InstructID INT AUTO_INCREMENT NOT NULL,
     UserID INT NOT NULL,
     Profession NVARCHAR(100) NOT NULL,
     CONSTRAINT FK_Instructors_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID),
     PRIMARY KEY (InstructID, UserID)
 );
+
+ALTER TABLE Instructors AUTO_INCREMENT = 1000;
 --
 CREATE TABLE Facilities(
-	FacilityID INT PRIMARY KEY NOT NULL,
+	FacilityID INT AUTO_INCREMENT PRIMARY KEY NOT NULL,
     Facility_Name NVARCHAR(100) NOT NULL,
 	Address NVARCHAR(100) NOT NULL,
     Phone_Number NVARCHAR(15) NOT NULL,
     Facility_Type NVARCHAR(100) NOT NULL
 );
+
+ALTER TABLE Facilities AUTO_INCREMENT = 1000;
 -- 
 CREATE TABLE Classes(
-	ClassID INT NOT NULL,
+	ClassID INT AUTO_INCREMENT NOT NULL,
     InstructID INT,
 	FacilityID INT NOT NULL,
     Class_Date DATE NOT NULL,
     Class_Start_Time TIME NOT NULL,
     Class_End_Time TIME NOT NULL,
-	EquipmentID NOT NULL,
     Capacity INT NOT NULL,
     CONSTRAINT FK_Classes_InstructID FOREIGN KEY (InstructID) REFERENCES Instructors(InstructID),
 	PRIMARY KEY (ClassID, FacilityID)
 );
+
+ALTER TABLE Classes AUTO_INCREMENT = 1000;
 --
 CREATE TABLE Equipment(
-	EquipmentID INT NOT NULL,
+	EquipmentID INT AUTO_INCREMENT NOT NULL,
     FacilityID INT NOT NULL,
     Amount INT NOT NULL,
 	Equipment_Name NVARCHAR(100) NOT NULL,
@@ -50,6 +57,8 @@ CREATE TABLE Equipment(
     CONSTRAINT FK_Equipment_FacilityID FOREIGN KEY (FacilityID) REFERENCES Facilities(FacilityID),
     PRIMARY KEY (EquipmentID, FacilityID)
 );
+
+ALTER TABLE Equipment AUTO_INCREMENT = 1000;
 --
 CREATE TABLE Reservations(
     ClassID INT NOT NULL,
@@ -59,3 +68,8 @@ CREATE TABLE Reservations(
     PRIMARY KEY (ClassID, UserID)
 );
 --
+CREATE TABLE Equipment_Reservations(
+	ClassID INT NOT NULL,
+	EquipmentID INT NOT NULL,
+	CONSTRAINT FK_Eq_Reservation_ClassID FOREIGN KEY (ClassID) REFERENCES Classes(ClassID),
+	CONSTRAINT FK_Eq_Reservations_EquipmentID FOREIGN KEY (EquipmentID) REFERENCES Equipment(EquipmentID)
