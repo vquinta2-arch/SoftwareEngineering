@@ -22,6 +22,7 @@ Add info on how the project were made.
 Database was made using MySQL, with a table for Users, Classes, Facilities, Reseervations, Equipment, and Equipment Reservations.
 This is then interpreted on a droplet using php & Apache. An .env file is used to hide.
 
+login page and registration were made with html and input validation was done with javascript in order to make sure that a valid email and password were used and that no fields were left blank
 ---
 ## Known Issues & Bugs:
 - None for now! :)
