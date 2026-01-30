@@ -37,20 +37,6 @@ The inventory page serves as a comprehensive class management system for FusionF
 - **Class History**: Displays previously attended classes with completion dates and facility information.
 - **Class Types by Location**: Interactive category cards showcasing different fitness types available around Austin (Yoga, Pilates, HIIT, Dance, Strength Training, Cycling). This will further be improved later on.
 
-### Login & Register Pages:
-- Nasser needs to fill this out.
-
-### Database:
-Database is made using MySQL, with tables for Users, Instructors, Classes, Facilities, Reservations, Equipment, and Equipment Reservations.
-All IDs made for these tables start at an integer value of 1000.
-- Users table stores a User ID, email, first & last name, password (hashed), Date of Birth, and phone nummber.
-- Instructors table stores a Instructor ID, the User ID of the instructor & what profession they are.
-- Classes table stores a Class ID, the Instructor ID of the instructor, the Class Date, the Capacity of the Class, the Title of the class, a description and a Start & End time for the Class.
-- Facilities table stores a Facility ID, a Facility Name, an Address, a Phone number, and the type of facility.
-- Reservations table stores a Class ID & a Users ID.
-- Equipment table stores a Equipment ID, a Facility ID, an amount of the equipment stored, the name of the equipment, and maintence notes.
-- Equipment Reservations stores a Class ID & a Equipment ID.
-
 **Design Approach:**
 - Modern, aesthetic card-based layout with gradient backgrounds and smooth animations
 - Responsive design that adapts to mobile and desktop screens
@@ -66,6 +52,20 @@ The page connects to the FusionFitness database through `manage_class.php`, whic
 - Error handling for invalid inputs or missing data
 
 All class data matches the test data in `DB_Test_Data.sql`, including the three main classes: Rock Climbing, Running, and Workout, each at different FusionFitness locations.
+
+### Login & Register Pages:
+- Nasser needs to fill this out.
+
+### Database:
+Database is made using MySQL, with tables for Users, Instructors, Classes, Facilities, Reservations, Equipment, and Equipment Reservations.
+All IDs made for these tables start at an integer value of 1000.
+- Users table stores a User ID, email, first & last name, password (hashed), Date of Birth, and phone nummber.
+- Instructors table stores a Instructor ID, the User ID of the instructor & what profession they are.
+- Classes table stores a Class ID, the Instructor ID of the instructor, the Class Date, the Capacity of the Class, the Title of the class, a description and a Start & End time for the Class.
+- Facilities table stores a Facility ID, a Facility Name, an Address, a Phone number, and the type of facility.
+- Reservations table stores a Class ID & a Users ID.
+- Equipment table stores a Equipment ID, a Facility ID, an amount of the equipment stored, the name of the equipment, and maintence notes.
+- Equipment Reservations stores a Class ID & a Equipment ID.
 
 ---
 ## Known Issues & Bugs:
