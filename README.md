@@ -1,7 +1,7 @@
 # Fusion Fitness
 Creating a website for a fake comapny that has multiple faciltiies where people can sign up for classes with and without instructors.
 
-Link to project: null
+Link to project: (http://165.227.0.86/Sprint1/home_page.html)
 ---
 ## Overview:
 This was a project for a Software Engineering class that was focused around the idea of reservation systems. So we decided to make 
@@ -17,7 +17,10 @@ Equipment is a per location basis, one facility may have 5 treadmills while anot
 ## How It's Made:
 Tech Used: HTML, CSS, PHP, MySQL, JavaScript
 
-Add info on how the projects were made.
+Add info on how the project were made.
+
+Database was made using MySQL, with a table for Users, Classes, Facilities, Reseervations, Equipment, and Equipment Reservations.
+This is then interpreted on a droplet using php & Apache. An .env file is used to hide.
 
 ---
 ## Known Issues & Bugs:
@@ -26,8 +29,7 @@ Add info on how the projects were made.
 ## Unfinished Features:
 - Signed users all lead to the same info when logging in.
 - No way to become an instructor through the website.
-- Database is not fully fleshed out, missing auto-removal, procedures, etc.
-- Not all html pages are linked.
+- Database is not fully fleshed out, missing auto-removal, procedures, class types, etc.
 
 ---
 ## How to Setup:
