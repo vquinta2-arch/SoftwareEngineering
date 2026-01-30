@@ -96,6 +96,8 @@ if ($stmt->execute()) {
 } else {
     // Duplicate email or other error
     echo "❌ Registration failed: " . $stmt->error;
+    header("Location: registration.html");
+    exit();
 }
 
 // Close statement and connection, cleanup
