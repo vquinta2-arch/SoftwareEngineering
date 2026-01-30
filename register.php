@@ -60,8 +60,8 @@ if ($stmt->execute()) {
     // Optional: automatically log in the user
     $_SESSION['user_id'] = $stmt->insert_id;
     $_SESSION['email'] = $email;
-    // header("Location: dashboard.php");
-    // exit();
+    header("Location: inventory_page.html");
+    exit();
 } else {
     // Duplicate email or other error
     echo "❌ Registration failed: " . $stmt->error;

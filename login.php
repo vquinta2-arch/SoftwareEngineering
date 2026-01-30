@@ -48,8 +48,8 @@ if ($result->num_rows === 1) {
 
         echo "✅ Successfully logged in";
         // Optional: redirect to dashboard
-        // header("Location: dashboard.php");
-        // exit();
+        header("Location: inventory_page.html");
+        exit();
     } else {
         // Password does not match
         echo "❌ Invalid password";
