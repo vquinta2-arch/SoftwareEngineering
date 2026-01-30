@@ -1,27 +1,99 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <link rel="stylesheet" href="Login.css">
-        <title> Log In </title>
-        <meta charset="UTF-8">
-    </head>
-    <body>
-        <h1> Log In </h1>
-        <form id="LogInForm" action="#" method="post">
-            <div class="form-group">
-            <label for="email">Email Address:</label>
-            <input type="email" name="email" id="email">
-            <span class="error-message" id="emailError"></span>
-            </div>
+<head>
+  <meta charset="UTF-8">
+  <title>Login | FusionFitness</title>
 
-            <div class="form-group">
-            <label for="password">Password:</label>
-            <input type="password" name="password" id="password">
-            <span class="error-message" id="passwordError"></span>
-            </div>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      height: 100vh;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
 
-            <button type="submit">Submit</button>
-        </form>
-        <script src="login.js"></script>
-    </body>
+    .container {
+      width: 320px;
+      background: #ffffff;
+      padding: 25px;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+
+    input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 6px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 20px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+
+    .link {
+      text-align: center;
+      margin-top: 15px;
+      font-size: 14px;
+    }
+
+    .link a {
+      color: #007bff;
+      text-decoration: none;
+    }
+
+    .link a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h2>Login</h2>
+
+    <form action="login.php" method="POST">
+      <label for="email">Email</label>
+      <input type="email" id="email" name="Email" required>
+
+      <label for="password">Password</label>
+      <input type="password" id="password" name="Password" required>
+
+      <button type="submit">Login</button>
+    </form>
+
+    <div class="link">
+      Don’t have an account?
+      <a href="register.html">Register here</a>
+    </div>
+  </div>
+
+</body>
 </html>
