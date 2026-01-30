@@ -9,26 +9,44 @@ INSERT INTO Users (First_Name, Last_Name, Date_of_Birth, Phone_Number, Email, Us
 
 -- create 3 instructors
 INSERT INTO Instructors (UserID, Profession) VALUES
-();
-
+(1001, "Coach"),
+(1002, "Trainer"),
+(1003, "Swim Instructor");
 
 -- create 3 facilities
 INSERT INTO Facilities (Facility_Name, Address, Phone_Number, Facility_Type) VALUES
-();
+("","","",""),
+("","","",""),
+("","","","");
 
 -- create 3 classes, one for each facility
 INSERT INTO Classes (InstructID, FacilityID, Class_Date, Class_Start_Time, Class_End_Time, Capacity) VALUES
-();
+(null,null,"","","",""),
+(null,null,"","","",""),
+(null,null,"","","","");
 
 -- create 3 equipments, one for each facility
 INSERT INTO Equipment (FacilityID, Amount, Equipment_Name, Maintenance_Notes) VALUES
-();
+(null,0,"",""),
+(null,0,"",""),
+(null,0,"","");
 
 -- create 3 Reservations
 INSERT INTO Reservations (ClassID, UserID) VALUES
-();
+(null,null),
+(null,null),
+(null,null);
 
 -- create 3 equipment reservations
 INSERT INTO Equipment_Reservations (ClassID, EquipmentID) VALUES
-();
+(null,null),
+(null,null),
+(null,null);
 
+SELECT * FROM Users;
+SELECT * FROM Instructors;
+SELECT * FROM Facilities;
+SELECT * FROM Classes;
+SELECT * FROM Equipment;
+SELECT * FROM Reservations;
+SELECT * FROM Equipment_Reservations;
