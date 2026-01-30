@@ -18,6 +18,7 @@ Equipment is a per location basis, one facility may have 5 treadmills while anot
 Tech Used: HTML, CSS, PHP, MySQL, JavaScript
 
 Add info on how the projects were made.
+
 ---
 ## Known Issues & Bugs:
 - None for now! :)
@@ -36,8 +37,8 @@ Add info on how the projects were made.
 - Create a .env file with the credentials to access the database (host, user, password for the user, database name)
 ---
 ## Authors
-Vinicius Quintana
-Ethan Moyer
-Jacqueline Perales
-Abdulnasser Alimi
-Khadeja Mohsin
+- Vinicius Quintana
+- Ethan Moyer
+- Jacqueline Perales
+- Abdulnasser Alimi
+- Khadeja Mohsin
