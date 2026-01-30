@@ -343,6 +343,10 @@
                 <h2><i class="fas fa-plus-circle"></i> Add or Drop Class</h2>
                 <form id="classForm">
                     <div class="form-group">
+                        <label for="userEmail">User Email</label>
+                        <input type="email" id="userEmail" name="userEmail" placeholder="e.g., user@email.com" required>
+                    </div>
+                    <div class="form-group">
                         <label for="action">Action</label>
                         <select id="action" name="action" required>
                             <option value="">Select action...</option>
@@ -477,24 +481,46 @@
 
     <script>
         // Form submission handler
-        document.getElementById('classForm').addEventListener('submit', function(event) {
+        document.getElementById('classForm').addEventListener('submit', async function(event) {
             event.preventDefault();
-            
+
             const action = document.getElementById('action').value;
-            const className = document.getElementById('className').value;
+            const className = document.getElementById('className').value.trim();
             const classType = document.getElementById('classType').value;
             const classDate = document.getElementById('classDate').value;
-            
-            if (action === 'add') {
-                alert(`Added class: ${className} (${classType}) on ${new Date(classDate).toLocaleString()}`);
-                // Here you would typically make an API call to add the class
-            } else if (action === 'drop') {
-                alert(`Dropped class: ${className}`);
-                // Here you would typically make an API call to drop the class
+            const userEmail = document.getElementById('userEmail').value.trim();
+
+            if (!className || !classDate || !userEmail) {
+                alert('Please fill out all required fields.');
+                return;
             }
-            
-            // Reset form
-            this.reset();
+
+            try {
+                const response = await fetch('manage_class.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        action,
+                        className,
+                        classType,
+                        classDate,
+                        userEmail
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert(result.message);
+                    this.reset();
+                } else {
+                    alert(result.message || 'Something went wrong.');
+                }
+            } catch (error) {
+                alert('Unable to connect to the server. Please try again.');
+            }
         });
 
         // Search functionality
