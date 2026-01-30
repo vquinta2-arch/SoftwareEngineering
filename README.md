@@ -1,7 +1,7 @@
 # Fusion Fitness
 Creating a website for a fake comapny that has multiple faciltiies where people can sign up for classes with and without instructors.
 
-Link to project: null
+Link to project: (http://165.227.0.86/Sprint1/home_page.html)
 ---
 ## Overview:
 This was a project for a Software Engineering class that was focused around the idea of reservation systems. So we decided to make 
@@ -50,8 +50,7 @@ All class data matches the test data in `DB_Test_Data.sql`, including the three 
 ## Unfinished Features:
 - Signed users all lead to the same info when logging in.
 - No way to become an instructor through the website.
-- Database is not fully fleshed out, missing auto-removal, procedures, etc.
-- Not all html pages are linked.
+- Database is not fully fleshed out, missing auto-removal, procedures, class types, etc.
 
 ---
 ## How to Setup:
