@@ -24,7 +24,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: linear-gradient(-45=deg, #1e3a8a, #4c1d95, #1e40af, #5b21b6);
+            background: linear-gradient(-45deg, #1e3a8a, #4c1d95, #1e40af, #5b21b6);
             background-size: 400% 400%;
             animation: gradientShift 15s ease infinite;
             z-index: -1;
@@ -446,9 +446,9 @@
         <nav>
             <ul>
                 <li><a href="#about">About</a></li>
-                <li><a href="inventory_page.html">Classes</a></li>
+                <li><a href="inventory_page.html">Classes</a></li> <!-- Updated to link to classes page -->
                 <li><a href="#contact">Contact</a></li>
-                <li><button class="login-btn">Login</button></li>
+                <li><button class="login-btn" onclick="window.location.href='Log_In.html'">Login</button></li> <!-- Added link -->
             </ul>
         </nav>
     </header>
@@ -459,8 +459,8 @@
                 <h1>Find Your <span class="gradient-text">Perfect Workout</span> in Austin</h1>
                 <p>Find your next fitness journey with FitAustin! Book classes, meet instructors, and transform your wellness routine.</p>
                 <div class="cta-buttons">
-                    <a href="#" class="btn btn-primary">Browse Classes</a>
-                    <a href="#" class="btn btn-secondary">Learn More</a>
+                    <a href="inventory_page.html" class="btn btn-primary">Browse Classes</a>
+                    <a href="#about" class="btn btn-secondary">Learn More</a>
     
                 <!--Future example with metrics-->
                 <!-- <div class="stats">
@@ -520,7 +520,7 @@
             <div class="cta-box">
                 <h2>Ready to Start Your Journey?</h2>
                 <p>Join other Austinites who have already discovered their perfect workout routine. Your first class is just a click away.</p>
-                <a href="#" class="btn btn-primary">Sign Up Now</a>
+                <a href="registration.html" class="btn btn-primary">Sign Up Now</a>
             </div>
         </section>
     </main>
