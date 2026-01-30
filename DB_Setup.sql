@@ -42,6 +42,8 @@ CREATE TABLE Classes(
     Class_Start_Time TIME NOT NULL,
     Class_End_Time TIME NOT NULL,
     Capacity INT NOT NULL,
+	Title NVARCHAR(50) NOT NULL,
+	Description NVARCHAR(150) NOT NULL,
     CONSTRAINT FK_Classes_InstructID FOREIGN KEY (InstructID) REFERENCES Instructors(InstructID),
 	PRIMARY KEY (ClassID, FacilityID)
 );
