@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manage Classes - Austin Fitness Studio</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="reservations.js"></script>
     <style>
         * {
             margin: 0;
@@ -318,6 +321,7 @@
         }
     </style>
 </head>
+
 <body>
     <div class="container">
         <!-- Header -->
@@ -350,7 +354,6 @@
                             <option value="drop">Drop Class</option>
                         </select>
                     </div>
-
                     <div class="form-group">
                         <label for="facility">Facility</label>
                         <select id="facility" name="facility" required>
@@ -360,17 +363,28 @@
                             <option value="FusionFitness North Austin Center">FusionFitness North Austin Center</option>
                         </select>
                     </div>
-
                     <div class="form-group">
                         <label for="className">Class Name</label>
-                        <input type="text" id="className" name="className" required>
+                        <input type="text" id="className" name="className" placeholder="e.g., Rock Climbing" required>
                     </div>
-
+                    <!-- <div class="form-group">
+                        <label for="classType">Class Type</label>
+                        <select id="classType" name="classType" required>
+                            <option value="">Select type...</option>
+                             <option value="yoga">Yoga</option>
+                            <option value="pilates">Pilates</option>
+                            <option value="hiit">HIIT</option>
+                            <option value="dance">Dance</option>
+                            <option value="strength">Strength Training</option>
+                            <option value="rockclimbing">Rock Climbing</option>
+                            <option value="cardio">Cardio</option>
+                            <option value="fitness">Fitness</option>
+                        </select>
+                    </div> -->
                     <div class="form-group">
                         <label for="classDate">Date & Time</label>
                         <input type="datetime-local" id="classDate" name="classDate" required>
                     </div>
-
                     <button type="submit" class="btn btn-success" style="width: 100%;">
                         <i class="fas fa-save"></i> Submit
                     </button>
@@ -378,13 +392,13 @@
             </div>
 
             <script>
-            document.getElementById('classForm').addEventListener('submit', function (e) {
+                document.getElementById('classForm').addEventListener('submit', function(e) {
                 e.preventDefault();
 
-                const form = this;
-                const formData = new FormData(form);
-                const btn = form.querySelector('button[type="submit"]');
-                const originalText = btn.innerHTML;
+                var form = this;
+                var formData = new FormData(form);
+                var btn = form.querySelector('button[type="submit"]');
+                var originalText = btn.innerHTML;
 
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
@@ -393,20 +407,21 @@
                     method: 'POST',
                     body: formData
                 })
-                .then(res => res.json())
-                .then(data => {
-                    alert(data.message);
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
                     if (data.success) {
-                        form.reset();
-                        location.reload();
+                        alert(data.message);
+                        // Optional: redirect after success
+                        window.location.href = 'inventory_page.html';
                     } else {
+                        alert(data.message || 'Something went wrong.');
                         btn.disabled = false;
                         btn.innerHTML = originalText;
                     }
                 })
-                .catch(err => {
+                .catch(function(err) {
+                    alert('Request failed. Check the console.');
                     console.error(err);
-                    alert('Request failed.');
                     btn.disabled = false;
                     btn.innerHTML = originalText;
                 });
@@ -417,33 +432,61 @@
             <div class="card">
                 <h2><i class="fas fa-calendar-check"></i> Upcoming Classes</h2>
                 <div id="upcomingClasses">
-                    <!-- Sample data -->
-                    <div class="class-item">
-                        <div class="class-info">
-                            <h3>Power Yoga Flow</h3>
-                            <p><i class="far fa-clock"></i> Jan 30, 2026 - 9:00 AM</p>
-                            <span class="class-badge badge-yoga">Yoga</span>
-                        </div>
-                        <button class="btn btn-danger"><i class="fas fa-times"></i> Drop</button>
-                    </div>
-                    <div class="class-item">
-                        <div class="class-info">
-                            <h3>HIIT Bootcamp</h3>
-                            <p><i class="far fa-clock"></i> Feb 1, 2026 - 6:00 PM</p>
-                            <span class="class-badge badge-hiit">HIIT</span>
-                        </div>
-                        <button class="btn btn-danger"><i class="fas fa-times"></i> Drop</button>
-                    </div>
-                    <div class="class-item">
-                        <div class="class-info">
-                            <h3>Reformer Pilates</h3>
-                            <p><i class="far fa-clock"></i> Feb 3, 2026 - 10:00 AM</p>
-                            <span class="class-badge badge-pilates">Pilates</span>
-                        </div>
-                        <button class="btn btn-danger"><i class="fas fa-times"></i> Drop</button>
-                    </div>
+                    <p id="loadingMessage">Loading classes...</p>
                 </div>
             </div>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    const upcomingContainer = document.getElementById('upcomingClasses');
+                    const loadingMessage = document.getElementById('loadingMessage');
+
+                    // Fetch reservations from PHP
+                    fetch('reservations.php')
+                        .then(response => response.json())
+                        .then(data => {
+                            upcomingContainer.innerHTML = ''; // Clear "Loading..." message
+
+                            if (!data || data.length === 0) {
+                                upcomingContainer.innerHTML = '<p class="empty-state"><i class="far fa-calendar-times"></i> No upcoming classes</p>';
+                                return;
+                            }
+
+                            data.forEach(item => {
+                                const dateObj = new Date(item.date + 'T' + item.start_time); // combine date + time
+                                const options = { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: 'numeric' };
+                                const dateStr = dateObj.toLocaleString('en-US', options);
+
+                                const classDiv = document.createElement('div');
+                                classDiv.classList.add('class-item');
+
+                                classDiv.innerHTML = `
+                    <div class="class-info">
+                        <h3>${item.title}</h3>
+                        <p><i class="far fa-clock"></i> ${dateStr}</p>
+                        <span class="class-badge badge-strength">Class</span>
+                    </div>
+                    <button class="btn btn-danger"><i class="fas fa-times"></i> Drop</button>
+                `;
+
+                                // Add drop button handler
+                                classDiv.querySelector('.btn-danger').addEventListener('click', () => {
+                                    if (confirm(`Are you sure you want to drop "${item.title}"?`)) {
+                                        classDiv.remove();
+                                        // Optionally, send AJAX request to server to remove reservation
+                                    }
+                                });
+
+                                upcomingContainer.appendChild(classDiv);
+                            });
+                        })
+                        .catch(err => {
+                            console.error(err);
+                            upcomingContainer.innerHTML = '<p class="empty-state"><i class="fas fa-exclamation-triangle"></i> Failed to load classes</p>';
+                        });
+                });
+            </script>
+
 
             <!-- Class History Card -->
             <div class="card">
@@ -514,19 +557,62 @@
     </div>
 
     <script>
+        // Form submission handler
+        document.getElementById('classForm').addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            const action = document.getElementById('action').value;
+            const className = document.getElementById('className').value.trim();
+            const classType = document.getElementById('classType').value;
+            const classDate = document.getElementById('classDate').value;
+            const facility = document.getElementById('facility').value.trim();
+
+            if (!className || !classDate || !facility) {
+                alert('Please fill out all required fields.');
+                return;
+            }
+
+            try {
+                const response = await fetch('manage_class.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        action,
+                        className,
+                        classType,
+                        classDate,
+                        facility
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert(result.message);
+                    this.reset();
+                } else {
+                    alert(result.message || 'Something went wrong.');
+                }
+            } catch (error) {
+                alert('Unable to connect to the server. Please try again.');
+            }
+        });
+
         // Search functionality
-        document.getElementById('searchButton').addEventListener('click', function() {
+        document.getElementById('searchButton').addEventListener('click', function () {
             const searchTerm = document.getElementById('searchClass').value.toLowerCase();
-            
+
             if (searchTerm.trim() === '') {
                 alert('Please enter a search term');
                 return;
             }
-            
+
             // Filter upcoming classes
             const upcomingClasses = document.querySelectorAll('#upcomingClasses .class-item');
             let foundCount = 0;
-            
+
             upcomingClasses.forEach(item => {
                 const text = item.textContent.toLowerCase();
                 if (text.includes(searchTerm)) {
@@ -536,7 +622,7 @@
                     item.style.display = 'none';
                 }
             });
-            
+
             if (foundCount === 0) {
                 alert('No classes found matching your search');
             } else {
@@ -545,7 +631,7 @@
         });
 
         // Search on Enter key
-        document.getElementById('searchClass').addEventListener('keypress', function(event) {
+        document.getElementById('searchClass').addEventListener('keypress', function (event) {
             if (event.key === 'Enter') {
                 document.getElementById('searchButton').click();
             }
@@ -553,7 +639,7 @@
 
         // Category card click handlers
         document.querySelectorAll('.category-card').forEach(card => {
-            card.addEventListener('click', function() {
+            card.addEventListener('click', function () {
                 const type = this.dataset.type;
                 alert(`Showing all ${type} classes in Austin...`);
                 // Here you would typically filter or navigate to show classes of this type
@@ -562,15 +648,15 @@
 
         // Drop button handlers
         document.querySelectorAll('.btn-danger').forEach(button => {
-            button.addEventListener('click', function() {
+            button.addEventListener('click', function () {
                 const classItem = this.closest('.class-item');
                 const className = classItem.querySelector('h3').textContent;
-                
+
                 if (confirm(`Are you sure you want to drop "${className}"?`)) {
                     classItem.style.transition = 'all 0.3s';
                     classItem.style.opacity = '0';
                     classItem.style.transform = 'translateX(-20px)';
-                    
+
                     setTimeout(() => {
                         classItem.remove();
                     }, 300);
@@ -579,4 +665,5 @@
         });
     </script>
 </body>
+
 </html>
