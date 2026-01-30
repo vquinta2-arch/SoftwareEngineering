@@ -343,8 +343,13 @@
                 <h2><i class="fas fa-plus-circle"></i> Add or Drop Class</h2>
                 <form id="classForm">
                     <div class="form-group">
-                        <label for="userEmail">User Email</label>
-                        <input type="email" id="userEmail" name="userEmail" placeholder="e.g., user@email.com" required>
+                        <label for="facility">Facility</label>
+                        <select id="facility" name="facility" required>
+                            <option value="">Select facility...</option>
+                            <option value="FusionFitness Downtown">FusionFitness Downtown</option>
+                            <option value="FusionFitness South Congress">FusionFitness South Congress</option>
+                            <option value="FusionFitness North Austin Center">FusionFitness North Austin Center</option>
+                        </select>
                     </div>
                     <div class="form-group">
                         <label for="action">Action</label>
@@ -356,17 +361,25 @@
                     </div>
                     <div class="form-group">
                         <label for="className">Class Name</label>
-                        <input type="text" id="className" name="className" placeholder="e.g., Morning Yoga" required>
+                        <select id="className" name="className" required>
+                            <option value="">Select class...</option>
+                            <option value="Rock Climbing">Rock Climbing</option>
+                            <option value="Running">Running</option>
+                            <option value="Workout">Workout</option>
+                        </select>
                     </div>
                     <div class="form-group">
                         <label for="classType">Class Type</label>
                         <select id="classType" name="classType" required>
                             <option value="">Select type...</option>
-                            <option value="yoga">Yoga</option>
+                             <option value="yoga">Yoga</option>
                             <option value="pilates">Pilates</option>
                             <option value="hiit">HIIT</option>
                             <option value="dance">Dance</option>
                             <option value="strength">Strength Training</option>
+                            <option value="rockclimbing">Rock Climbing</option>
+                            <option value="cardio">Cardio</option>
+                            <option value="fitness">Fitness</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -488,9 +501,9 @@
             const className = document.getElementById('className').value.trim();
             const classType = document.getElementById('classType').value;
             const classDate = document.getElementById('classDate').value;
-            const userEmail = document.getElementById('userEmail').value.trim();
+            const facility = document.getElementById('facility').value.trim();
 
-            if (!className || !classDate || !userEmail) {
+            if (!className || !classDate || !facility) {
                 alert('Please fill out all required fields.');
                 return;
             }
@@ -506,7 +519,7 @@
                         className,
                         classType,
                         classDate,
-                        userEmail
+                        facility
                     })
                 });
 

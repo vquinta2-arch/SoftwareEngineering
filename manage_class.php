@@ -7,9 +7,9 @@ $action = $input['action'] ?? $_POST['action'] ?? '';
 $className = trim($input['className'] ?? $_POST['className'] ?? '');
 $classType = trim($input['classType'] ?? $_POST['classType'] ?? '');
 $classDateTime = trim($input['classDate'] ?? $_POST['classDate'] ?? '');
-$userEmail = trim($input['userEmail'] ?? $_POST['userEmail'] ?? '');
+$facility = trim($input['facility'] ?? $_POST['facility'] ?? '');
 
-if ($action === '' || $className === '' || $classDateTime === '' || $userEmail === '') {
+if ($action === '' || $className === '' || $classDateTime === '' || $facility === '') {
     echo json_encode([
         'success' => false,
         'message' => 'Missing required fields.'
@@ -46,28 +46,28 @@ if (!$dateTime) {
 $classDate = $dateTime->format('Y-m-d');
 $classStartTime = $dateTime->format('H:i:s');
 
-// Lookup user by email
-$userStmt = $conn->prepare('SELECT UserID FROM Users WHERE Email = ?');
-$userStmt->bind_param('s', $userEmail);
-$userStmt->execute();
-$userResult = $userStmt->get_result();
-$userRow = $userResult->fetch_assoc();
-$userStmt->close();
+// Lookup facility by name
+$facilityStmt = $conn->prepare('SELECT FacilityID FROM Facilities WHERE Facility_Name = ?');
+$facilityStmt->bind_param('s', $facility);
+$facilityStmt->execute();
+$facilityResult = $facilityStmt->get_result();
+$facilityRow = $facilityResult->fetch_assoc();
+$facilityStmt->close();
 
-if (!$userRow) {
+if (!$facilityRow) {
     echo json_encode([
         'success' => false,
-        'message' => 'User not found. Please check the email.'
+        'message' => 'Facility not found. Please check the facility name.'
     ]);
     $conn->close();
     exit;
 }
 
-$userId = (int)$userRow['UserID'];
+$facilityId = (int)$facilityRow['FacilityID'];
 
-// Lookup class by title + date + start time
-$classStmt = $conn->prepare('SELECT ClassID FROM Classes WHERE Title = ? AND Class_Date = ? AND Class_Start_Time = ?');
-$classStmt->bind_param('sss', $className, $classDate, $classStartTime);
+// Lookup class by title + facility + date + start time
+$classStmt = $conn->prepare('SELECT ClassID FROM Classes WHERE Title = ? AND FacilityID = ? AND Class_Date = ? AND Class_Start_Time = ?');
+$classStmt->bind_param('siss', $className, $facilityId, $classDate, $classStartTime);
 $classStmt->execute();
 $classResult = $classStmt->get_result();
 $classRow = $classResult->fetch_assoc();
@@ -76,7 +76,7 @@ $classStmt->close();
 if (!$classRow) {
     echo json_encode([
         'success' => false,
-        'message' => 'Class not found. Please verify the class name and time.'
+        'message' => 'Class not found at this facility. Please verify the class name and time.'
     ]);
     $conn->close();
     exit;
@@ -85,6 +85,24 @@ if (!$classRow) {
 $classId = (int)$classRow['ClassID'];
 
 if ($action === 'add') {
+    // Get a default user (for now, using the first user in the database)
+    $userStmt = $conn->prepare('SELECT UserID FROM Users LIMIT 1');
+    $userStmt->execute();
+    $userResult = $userStmt->get_result();
+    $userRow = $userResult->fetch_assoc();
+    $userStmt->close();
+
+    if (!$userRow) {
+        echo json_encode([
+            'success' => false,
+            'message' => 'No user found in the system.'
+        ]);
+        $conn->close();
+        exit;
+    }
+
+    $userId = (int)$userRow['UserID'];
+
     $insertStmt = $conn->prepare('INSERT INTO Reservations (ClassID, UserID) VALUES (?, ?)');
     $insertStmt->bind_param('ii', $classId, $userId);
 
@@ -103,6 +121,24 @@ if ($action === 'add') {
 
     $insertStmt->close();
 } elseif ($action === 'drop') {
+    // Get a default user
+    $userStmt = $conn->prepare('SELECT UserID FROM Users LIMIT 1');
+    $userStmt->execute();
+    $userResult = $userStmt->get_result();
+    $userRow = $userResult->fetch_assoc();
+    $userStmt->close();
+
+    if (!$userRow) {
+        echo json_encode([
+            'success' => false,
+            'message' => 'No user found in the system.'
+        ]);
+        $conn->close();
+        exit;
+    }
+
+    $userId = (int)$userRow['UserID'];
+
     $deleteStmt = $conn->prepare('DELETE FROM Reservations WHERE ClassID = ? AND UserID = ?');
     $deleteStmt->bind_param('ii', $classId, $userId);
 
