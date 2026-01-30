@@ -17,6 +17,16 @@ Equipment is a per location basis, one facility may have 5 treadmills while anot
 ## How It's Made:
 Tech Used: HTML, CSS, PHP, MySQL, JavaScript
 
+### Home Page:
+The landing page serves as the main entry point for users and includes: 
+- Fixed navigation header with links to login, classes, and about sections
+- Hero section with prominent call to action buttons (Browse Classes, Sign Up)
+- Features grid showcasing six key platform benefits
+- Glass-morphism design elements (frosted glass cards and buttons)
+- Smooth CSS animations and hover effects
+- Fully responsive design for mobile and desktop
+- Navigation flow: directs users to login Log_In.html), class browsing inventory_page.html), or registration registration.html)
+
 ### Inventory Page (Manage Classes):
 The inventory page serves as a comprehensive class management system for FusionFitness. This page allows users to view, add, and drop workout classes across multiple facilities in Austin.
 

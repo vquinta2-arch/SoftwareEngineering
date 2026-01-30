@@ -5,7 +5,7 @@ $input = json_decode(file_get_contents('php://input'), true);
 
 $action = $input['action'] ?? $_POST['action'] ?? '';
 $className = trim($input['className'] ?? $_POST['className'] ?? '');
-$classType = trim($input['classType'] ?? $_POST['classType'] ?? '');
+// $classType = trim($input['classType'] ?? $_POST['classType'] ?? '');
 $classDateTime = trim($input['classDate'] ?? $_POST['classDate'] ?? '');
 $facility = trim($input['facility'] ?? $_POST['facility'] ?? '');
 
@@ -101,7 +101,8 @@ if ($action === 'add') {
         exit;
     }
 
-    $userId = (int)$userRow['UserID'];
+    // $userId = (int)$userRow['UserID'];
+    $userId = (int) 1000;
 
     $insertStmt = $conn->prepare('INSERT INTO Reservations (ClassID, UserID) VALUES (?, ?)');
     $insertStmt->bind_param('ii', $classId, $userId);
@@ -137,7 +138,8 @@ if ($action === 'add') {
         exit;
     }
 
-    $userId = (int)$userRow['UserID'];
+    // $userId = (int)$userRow['UserID'];
+    $userId = (int) 1000;
 
     $deleteStmt = $conn->prepare('DELETE FROM Reservations WHERE ClassID = ? AND UserID = ?');
     $deleteStmt->bind_param('ii', $classId, $userId);
