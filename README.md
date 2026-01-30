@@ -54,7 +54,7 @@ The page connects to the FusionFitness database through `manage_class.php`, whic
 All class data matches the test data in `DB_Test_Data.sql`, including the three main classes: Rock Climbing, Running, and Workout, each at different FusionFitness locations.
 
 ### Login & Register Pages:
-- Nasser needs to fill this out.
+STandard login and register pages with links that let you switch to either one. input validation to only permit valid emails, passwords that meet the appropriate criteria and prevents empty fields from being sent. upon submitting a form the database then either adds the current user or validates if the email and password exist in the database before granting access to the inventory page.
 
 ### Database:
 Database is made using MySQL, with tables for Users, Instructors, Classes, Facilities, Reservations, Equipment, and Equipment Reservations.
