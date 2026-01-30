@@ -161,6 +161,8 @@ if ($action === 'add') {
         'message' => 'Invalid action.'
     ]);
 }
+header("Location: inventory_page.html");
+exit();
 
 $conn->close();
 ?>
