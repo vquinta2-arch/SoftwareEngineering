@@ -4,8 +4,8 @@ USE fusionfitness;
 INSERT INTO Users (First_Name, Last_Name, Date_of_Birth, Phone_Number, Email, User_Password) VALUES
 ("default", "account", "2026-01-29", "512-432-5656", "default@gmail.com", "default1"),
 ("John", "Green", "2005-01-04", "512-221-8731", "johng23@gmail.com", "turducken"),
-("default", "account", "2026-01-29", "512-432-5656", "default@gmail.com", "default1"),
-("default", "account", "2026-01-29", "512-432-5656", "default@gmail.com", "default1");
+("Jane", "Doe", "1999-07-13", "512-840-7835", "janedoe78@gmail.com", "missingPers0ns"),
+("Riley", "Jenkins", "2001-03-06", "512-923-0692", "rileyjen@gmail.com", "w@lk1ngs!");
 
 -- create 3 instructors
 INSERT INTO Instructors (UserID, Profession) VALUES
