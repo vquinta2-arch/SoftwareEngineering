@@ -342,6 +342,15 @@
             <div class="card">
                 <h2><i class="fas fa-plus-circle"></i> Add or Drop Class</h2>
                 <form id="classForm">
+                    
+                    <div class="form-group">
+                        <label for="action">Action</label>
+                        <select id="action" name="action" required>
+                            <option value="">Select action...</option>
+                            <option value="add">Add Class</option>
+                            <option value="drop">Drop Class</option>
+                        </select>
+                    </div>
                     <div class="form-group">
                         <label for="facility">Facility</label>
                         <select id="facility" name="facility" required>
@@ -352,23 +361,10 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label for="action">Action</label>
-                        <select id="action" name="action" required>
-                            <option value="">Select action...</option>
-                            <option value="add">Add Class</option>
-                            <option value="drop">Drop Class</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
                         <label for="className">Class Name</label>
-                        <select id="className" name="className" required>
-                            <option value="">Select class...</option>
-                            <option value="Rock Climbing">Rock Climbing</option>
-                            <option value="Running">Running</option>
-                            <option value="Workout">Workout</option>
-                        </select>
+                        <input type="text" id="className" name="className" placeholder="e.g., Rock Climbing" required>
                     </div>
-                    <div class="form-group">
+                    <!-- <div class="form-group">
                         <label for="classType">Class Type</label>
                         <select id="classType" name="classType" required>
                             <option value="">Select type...</option>
@@ -381,7 +377,7 @@
                             <option value="cardio">Cardio</option>
                             <option value="fitness">Fitness</option>
                         </select>
-                    </div>
+                    </div> -->
                     <div class="form-group">
                         <label for="classDate">Date & Time</label>
                         <input type="datetime-local" id="classDate" name="classDate" required>
