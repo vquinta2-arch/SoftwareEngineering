@@ -17,18 +17,6 @@ if (!$firstName || !$lastName || !$email || !$password) {
     die("❌ First name, last name, email, and password are required.");
 }
 
-// Check for the email validation, make sure it contains the right structure
-if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    die("❌ Please enter a valid email address");
-}
-
-// Check for the password strength
-$passwordPattern = '/^(?=.*\d)(?=.*[^a-zA-Z0-9]).{8,}$/';
-
-if (!preg_match($passwordPattern, $password)) {
-    die("❌ Password must be atleast 8 characters and contain atleast one number and one special character");
-}
-
 // Hash the User password
 $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
