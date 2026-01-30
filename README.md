@@ -45,7 +45,7 @@ All class data matches the test data in `DB_Test_Data.sql`, including the three 
 
 ---
 ## Known Issues & Bugs:
-- None for now! :)
+- None for now! :) 
 ---
 ## Unfinished Features:
 - Signed users all lead to the same info when logging in.
