@@ -17,7 +17,31 @@ Equipment is a per location basis, one facility may have 5 treadmills while anot
 ## How It's Made:
 Tech Used: HTML, CSS, PHP, MySQL, JavaScript
 
-Add info on how the projects were made.
+### Inventory Page (Manage Classes):
+The inventory page serves as a comprehensive class management system for FusionFitness. This page allows users to view, add, and drop workout classes across multiple facilities in Austin.
+
+**Key Features:**
+- **Add/Drop Classes**: Users can add or drop classes by selecting a facility, entering the class name, choosing the class type, and specifying the date/time. The form connects to the backend through `manage_class.php` which handles database operations.
+- **Search Functionality**: Real-time search feature allows users to filter classes by name, type, or instructor.
+- **Upcoming Classes Display**: Shows all classes the user is enrolled in with detailed information including date, time, and facility location. Each class has a "Drop" button for quick removal.
+- **Class History**: Displays previously attended classes with completion dates and facility information.
+- **Class Types by Location**: Interactive category cards showcasing different fitness types available around Austin (Yoga, Pilates, HIIT, Dance, Strength Training, Cycling). This will further be improved later on.
+
+**Design Approach:**
+- Modern, aesthetic card-based layout with gradient backgrounds and smooth animations
+- Responsive design that adapts to mobile and desktop screens
+- Color-coded badges for different class types for easy visual identification
+- Google Fonts (Poppins) and Font Awesome icons for a polished, professional look
+- Purple gradient theme that creates a premium fitness studio vibe
+
+**Database Integration:**
+The page connects to the FusionFitness database through `manage_class.php`, which handles:
+- Looking up facilities by name from the Facilities table
+- Finding classes based on title, facility, date, and time from the Classes table
+- Adding/removing reservations in the Reservations table
+- Error handling for invalid inputs or missing data
+
+All class data matches the test data in `DB_Test_Data.sql`, including the three main classes: Rock Climbing, Running, and Workout, each at different FusionFitness locations.
 
 ---
 ## Known Issues & Bugs:
