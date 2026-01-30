@@ -1,61 +1,61 @@
 <?php
-// reservations.php
-session_start();
+header('Content-Type: application/json');
 
+session_start();
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
-if (!isset($_SESSION['user_id'])) {
-    die("❌ User not logged in");
-}
-
-// Load DB config
+// Load database credentials from .env
 $env = parse_ini_file(__DIR__ . '/.env');
 if (!$env) {
-    die("❌ Failed to load .env file");
+    echo json_encode(['error' => 'Failed to load .env file']);
+    exit;
 }
 
-$conn = new mysqli(
-    $env['DB_HOST'],
-    $env['DB_USER'],
-    $env['DB_PASS'],
-    $env['DB_NAME']
-);
+$host = $env['DB_HOST'];
+$dbusername = $env['DB_USER'];
+$dbpassword = $env['DB_PASS'];
+$dbname = $env['DB_NAME'];
 
+// Connect to the database
+$conn = new mysqli($host, $dbusername, $dbpassword, $dbname);
 if ($conn->connect_error) {
-    die("❌ DB connection failed: " . $conn->connect_error);
+    echo json_encode(['error' => 'DB Connection failed: ' . $conn->connect_error]);
+    exit;
 }
 
-// Fetch upcoming classes for logged-in user
-$stmt = $conn->prepare("
-    SELECT 
-        r.ReservationID,
-        c.title,
-        c.Class_Date,
-        c.Class_Start_Time
+// Fetch reservations joined with classes
+$sql = "
+    SELECT r.ClassID, r.UserID, c.title, c.Class_Date, c.Class_Start_Time
     FROM Reservations r
-    JOIN Classes c ON r.ClassID = c.ClassID
-    WHERE r.UserID = ?
+    INNER JOIN Classes c ON r.ClassID = c.ClassID
     ORDER BY c.Class_Date, c.Class_Start_Time
-");
+";
 
-$stmt->bind_param("i", $_SESSION['user_id']);
-$stmt->execute();
-$result = $stmt->get_result();
+$result = $conn->query($sql);
 
+if (!$result) {
+    echo json_encode(['error' => 'Query failed: ' . $conn->error]);
+    $conn->close();
+    exit;
+}
+
+// Prepare reservations array
 $reservations = [];
 
 while ($row = $result->fetch_assoc()) {
-    // Format datetime nicely
-    $row['FormattedDateTime'] = date(
-        "M j, Y - g:i A",
-        strtotime($row['Class_Date'] . ' ' . $row['Class_Start_Time'])
-    );
-    $reservations[] = $row;
+    $reservations[] = [
+        'ClassID' => $row['ClassID'],
+        'UserID' => $row['UserID'],
+        'title' => $row['title'],
+        'date' => $row['Class_Date'],
+        'start_time' => $row['Class_Start_Time']
+    ];
 }
 
-$stmt->close();
-$conn->close();
+// Return JSON
+echo json_encode($reservations);
 
-// Return the reservations array
-return $reservations;
+// Close connection
+$conn->close();
+?>
