@@ -78,7 +78,7 @@
   <div class="container">
     <h2>Register</h2>
 
-    <form action="register.php" method="POST">
+    <form id="registerForm" action="register.php" method="POST">
       <label for="firstName">First Name</label>
       <input type="text" id="firstName" name="firstName" required>
 
@@ -90,6 +90,8 @@
 
       <label for="password">Password</label>
       <input type="password" id="password" name="Password" required>
+
+      <p id="error" style="color: red; font-size: 14px;"></p>
 
       <button type="submit">Register</button>
     </form>
