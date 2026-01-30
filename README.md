@@ -43,7 +43,6 @@ The page connects to the FusionFitness database through `manage_class.php`, whic
 
 All class data matches the test data in `DB_Test_Data.sql`, including the three main classes: Rock Climbing, Running, and Workout, each at different FusionFitness locations.
 
-login page and registration were made with html and input validation was done with javascript in order to make sure that a valid email and password were used and that no fields were left blank
 ---
 ## Known Issues & Bugs:
 - None for now! :)
