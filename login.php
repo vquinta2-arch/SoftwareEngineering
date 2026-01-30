@@ -4,15 +4,15 @@ session_start();
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
-// 1️⃣ Get POST data from the login form
-$email = filter_input(INPUT_POST, 'email', FILTER_SANITIZE_EMAIL);
-$password = filter_input(INPUT_POST, 'password');
+// Get POST data from the login form
+$email = isset($_POST['email']) ? trim($_POST['email']) : '';
+$password = isset($_POST['password']) ? trim($_POST['password']) : '';
 
 if (!$email || !$password) {
     die("❌ Email and password are required.");
 }
 
-// 2️⃣ Load database credentials from .env
+// Load database credentials from .env
 $env = parse_ini_file(__DIR__ . '/.env');
 if (!$env) {
     die("❌ Failed to load .env file");
@@ -23,20 +23,20 @@ $dbusername = $env['DB_USER'];
 $dbpassword = $env['DB_PASS'];
 $dbname = $env['DB_NAME'];
 
-// 3️⃣ Connect to the database
+// Connect to the database
 $conn = new mysqli($host, $dbusername, $dbpassword, $dbname);
 
 if ($conn->connect_error) {
     die("❌ DB Connection failed: " . $conn->connect_error);
 }
 
-// 4️⃣ Prepare SELECT query to get the user by email
+// Prepare SELECT query to get the user by email
 $stmt = $conn->prepare("SELECT UserID, Email, User_Password FROM Users WHERE Email = ?");
 $stmt->bind_param("s", $email);
 $stmt->execute();
 $result = $stmt->get_result();
 
-// 5️⃣ Check if a user with that email exists
+// Check if a user with that email exists
 if ($result->num_rows === 1) {
     $user = $result->fetch_assoc();
 
@@ -59,7 +59,7 @@ if ($result->num_rows === 1) {
     echo "❌ No user found with that email";
 }
 
-// 7️⃣ Close statement and database connection
+// Close statement and database connection
 $stmt->close();
 $conn->close();
 ?>
