@@ -31,7 +31,7 @@ The landing page serves as the main entry point for users and includes:
 The inventory page serves as a comprehensive class management system for FusionFitness. This page allows users to view, add, and drop workout classes across multiple facilities in Austin.
 
 **Key Features:**
-- **Add/Drop Classes**: Users can add or drop classes by selecting a facility, entering the class name, choosing the class type, and specifying the date/time. The form connects to the backend through `manage_class.php` which handles database operations.
+- **Add/Drop Classes**: Users can add or drop classes by selecting a facility, entering the class name, choosing the class type, and specifying the date/time. The form connects to the backend through PHP which handles database operations.
 - **Search Functionality**: Real-time search feature allows users to filter classes by name, type, or instructor.
 - **Upcoming Classes Display**: Shows all classes the user is enrolled in with detailed information including date, time, and facility location. Each class has a "Drop" button for quick removal.
 - **Class History**: Displays previously attended classes with completion dates and facility information.
@@ -52,6 +52,20 @@ The page connects to the FusionFitness database through `manage_class.php`, whic
 - Error handling for invalid inputs or missing data
 
 All class data matches the test data in `DB_Test_Data.sql`, including the three main classes: Rock Climbing, Running, and Workout, each at different FusionFitness locations.
+
+### Login & Register Pages:
+STandard login and register pages with links that let you switch to either one. input validation to only permit valid emails, passwords that meet the appropriate criteria and prevents empty fields from being sent. upon submitting a form the database then either adds the current user or validates if the email and password exist in the database before granting access to the inventory page.
+
+### Database:
+Database is made using MySQL, with tables for Users, Instructors, Classes, Facilities, Reservations, Equipment, and Equipment Reservations.
+All IDs made for these tables start at an integer value of 1000.
+- Users table stores a User ID, email, first & last name, password (hashed), Date of Birth, and phone nummber.
+- Instructors table stores a Instructor ID, the User ID of the instructor & what profession they are.
+- Classes table stores a Class ID, the Instructor ID of the instructor, the Class Date, the Capacity of the Class, the Title of the class, a description and a Start & End time for the Class.
+- Facilities table stores a Facility ID, a Facility Name, an Address, a Phone number, and the type of facility.
+- Reservations table stores a Class ID & a Users ID.
+- Equipment table stores a Equipment ID, a Facility ID, an amount of the equipment stored, the name of the equipment, and maintence notes.
+- Equipment Reservations stores a Class ID & a Equipment ID.
 
 ---
 ## Known Issues & Bugs:
