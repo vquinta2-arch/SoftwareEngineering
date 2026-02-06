@@ -4,15 +4,28 @@ session_start();
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
-// Get POST data from the login form
+// Get POST data
 $email = isset($_POST['email']) ? trim($_POST['email']) : '';
 $password = isset($_POST['password']) ? trim($_POST['password']) : '';
 
+// 1. Basic presence check
 if (!$email || !$password) {
     die("❌ Email and password are required.");
 }
 
-// Load database credentials from .env
+// 2. Server-side Email Verification
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    die("❌ Please enter a valid email address.");
+}
+
+// 3. Server-side Password Complexity Verification
+// Regex: 8+ chars, at least one digit, at least one special char
+$passwordRegex = '/^(?=.*[0-9])(?=.*[!@#$%^&*]).{8,}$/';
+if (!preg_match($passwordRegex, $password)) {
+    die("❌ Password must be at least 8 characters long and include at least one number and one special character.");
+}
+
+// Load database credentials
 $env = parse_ini_file(__DIR__ . '/.env');
 if (!$env) {
     die("❌ Failed to load .env file");
@@ -30,36 +43,30 @@ if ($conn->connect_error) {
     die("❌ DB Connection failed: " . $conn->connect_error);
 }
 
-// Prepare SELECT query to get the user by email
+// Prepare SELECT query
 $stmt = $conn->prepare("SELECT UserID, Email, User_Password FROM Users WHERE Email = ?");
 $stmt->bind_param("s", $email);
 $stmt->execute();
 $result = $stmt->get_result();
 
-// Check if a user with that email exists
 if ($result->num_rows === 1) {
     $user = $result->fetch_assoc();
 
-    // 6️⃣ Verify the password against the hash stored in the database
+    // Verify password hash
     if (password_verify($password, $user['User_Password'])) {
-        // Password matches — login successful
         $_SESSION['user_id'] = $user['UserID'];
         $_SESSION['email'] = $user['Email'];
 
-        echo "✅ Successfully logged in";
-        // Optional: redirect to dashboard
+        // Secure redirect
         header("Location: inventory_page.html");
         exit();
     } else {
-        // Password does not match
         echo "❌ Invalid password";
     }
 } else {
-    // No user found with that email
     echo "❌ No user found with that email";
 }
 
-// Close statement and database connection
 $stmt->close();
 $conn->close();
 ?>
