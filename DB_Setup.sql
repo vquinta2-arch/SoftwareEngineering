@@ -34,6 +34,29 @@ CREATE TABLE Facilities(
 
 ALTER TABLE Facilities AUTO_INCREMENT = 1000;
 -- 
+CREATE TABLE FacilityManagers(
+	FacilityManagerID INT AUTO_INCREMENT NOT NULL,
+    UserID INT NOT NULL,
+    FacilityID INT NOT NULL,
+    CONSTRAINT FK_FacilityManagers_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID),
+    CONSTRAINT FK_FacilityManagerss_FacilityID FOREIGN KEY (FacilityID) REFERENCES Facilities(FacilityID),
+    PRIMARY KEY (FacilityManagerID, UserID)
+);
+
+ALTER TABLE FacilityManagers AUTO_INCREMENT = 1000;
+--
+CREATE TABLE FacilityRooms(
+	FacilityRoomID INT AUTO_INCREMENT NOT NULL,
+    FacilityID INT NOT NULL,
+    Room_Name NVARCHAR(50) NOT NULL,
+    Capacity INT NOT NULL,
+    Description NVARCHAR(150) NOT NULL,
+    CONSTRAINT FK_FacilityRooms_FacilityID FOREIGN KEY (FacilityID) REFERENCES Facilities(FacilityID),
+    PRIMARY KEY (FacilityRoomID, FacilityID)
+);
+
+ALTER TABLE FacilityRooms AUTO_INCREMENT = 1000;
+--
 CREATE TABLE Classes(
 	ClassID INT AUTO_INCREMENT NOT NULL,
     InstructID INT,
@@ -75,4 +98,19 @@ CREATE TABLE Equipment_Reservations(
 	EquipmentID INT NOT NULL,
 	CONSTRAINT FK_Eq_Reservation_ClassID FOREIGN KEY (ClassID) REFERENCES Classes(ClassID),
 	CONSTRAINT FK_Eq_Reservations_EquipmentID FOREIGN KEY (EquipmentID) REFERENCES Equipment(EquipmentID)
+);
+--
+CREATE TABLE Reservation_History(
+	UserID INT NOT NULL,
+    Instructor_FName NVARCHAR(100) NOT NULL,
+    Instructor_LName NVARCHAR(100) NOT NULL,
+    Facility_Name NVARCHAR(100) NOT NULL,
+    Facility_Addr NVARCHAR(100) NOT NULL,
+    Class_Date DATE NOT NULL,
+    Class_Start_Time TIME NOT NULL,
+    Class_End_Time TIME NOT NULL,
+    Class_Title NVARCHAR(50) NOT NULL,
+    Class_Desc NVARCHAR(150) NOT NULL,
+    Capacity INT NOT NULL,
+    CONSTRAINT FK_Reservation_History_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID)
 );
