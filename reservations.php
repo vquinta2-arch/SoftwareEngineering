@@ -24,38 +24,53 @@ if ($conn->connect_error) {
     exit;
 }
 
-// Fetch reservations joined with classes
-$sql = "
-    SELECT r.ClassID, r.UserID, c.title, c.Class_Date, c.Class_Start_Time
+// Get the logged-in User ID (fallback to 1000 for testing if session is empty)
+$current_user_id = $_SESSION['user_id'] ?? 1000;
+
+$data = [
+    'reserved' => [],
+    'available' => []
+];
+
+// FETCH RESERVED CLASSES (Already registered)
+$sql_reserved = "
+    SELECT r.ClassID, r.UserID, c.Title, c.Class_Date, c.Class_Start_Time
     FROM Reservations r
     INNER JOIN Classes c ON r.ClassID = c.ClassID
+    WHERE r.UserID = ? 
+    AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
     ORDER BY c.Class_Date, c.Class_Start_Time
 ";
 
-$result = $conn->query($sql);
-
-if (!$result) {
-    echo json_encode(['error' => 'Query failed: ' . $conn->error]);
-    $conn->close();
-    exit;
+$stmt1 = $conn->prepare($sql_reserved);
+$stmt1->bind_param("i", $current_user_id);
+$stmt1->execute();
+$res_reserved = $stmt1->get_result();
+while ($row = $res_reserved->fetch_assoc()) {
+    $data['reserved'][] = $row;
 }
 
-// Prepare reservations array
-$reservations = [];
+// FETCH AVAILABLE CLASSES (Not yet registered)
+// Logic: Join Classes to Reservations, filter for records where NO reservation exists for THIS user.
+$sql_available = "
+    SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time
+    FROM Classes c
+    LEFT JOIN Reservations r ON c.ClassID = r.ClassID AND r.UserID = ?
+    WHERE r.ClassID IS NULL
+    AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+    ORDER BY c.Class_Date, c.Class_Start_Time
+";
 
-while ($row = $result->fetch_assoc()) {
-    $reservations[] = [
-        'ClassID' => $row['ClassID'],
-        'UserID' => $row['UserID'],
-        'title' => $row['title'],
-        'date' => $row['Class_Date'],
-        'start_time' => $row['Class_Start_Time']
-    ];
+$stmt2 = $conn->prepare($sql_available);
+$stmt2->bind_param("i", $current_user_id);
+$stmt2->execute();
+$res_available = $stmt2->get_result();
+while ($row = $res_available->fetch_assoc()) {
+    $data['available'][] = $row;
 }
 
-// Return JSON
-echo json_encode($reservations);
+// Return the structured object
+echo json_encode($data);
 
-// Close connection
 $conn->close();
 ?>
