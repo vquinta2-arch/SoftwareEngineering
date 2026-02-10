@@ -4,6 +4,7 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
   const password = document.getElementById("password").value;
   const phone_number = document.getElementById('phonenumber').value()
   const error = document.getElementById("error");
+  const confirm_password = document.getElementById("confirm_password").value;
 
   error.textContent = "";
 
@@ -29,6 +30,12 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
   if (!passwordRegex.test(password)) {
     error.textContent =
       "Password must include at least one number and one special character.";
+    e.preventDefault();
+    return;
+  }
+
+  if (password !== confirm_password) {
+    error.textContent = "Passwords do not match.";
     e.preventDefault();
     return;
   }
