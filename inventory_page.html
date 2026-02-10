@@ -414,23 +414,6 @@
                                 const classDiv = document.createElement('div');
                                 classDiv.classList.add('class-item');
 
-                                classDiv.innerHTML = `
-                    <div class="class-info">
-                        <h3>${item.title}</h3>
-                        <p><i class="far fa-clock"></i> ${dateStr}</p>
-                        <span class="class-badge badge-strength">Class</span>
-                    </div>
-                    <button class="btn btn-danger"><i class="fas fa-times"></i> Drop</button>
-                `;
-
-                                // Add drop button handler
-                                classDiv.querySelector('.btn-danger').addEventListener('click', () => {
-                                    if (confirm(`Are you sure you want to drop "${item.title}"?`)) {
-                                        classDiv.remove();
-                                        // Optionally, send AJAX request to server to remove reservation
-                                    }
-                                });
-
                                 upcomingContainer.appendChild(classDiv);
                             });
                         })
@@ -606,9 +589,6 @@
                 <h3>${item.Title}</h3>
                 <p><i class="far fa-clock"></i> ${dateStr}</p>
             </div>
-            <button class="btn ${btnClass}" onclick="handleClass(${item.ClassID}, '${type}')">
-                <i class="fas fa-${icon}"></i> ${btnText}
-            </button>
         </div>`;
         }
     </script>
