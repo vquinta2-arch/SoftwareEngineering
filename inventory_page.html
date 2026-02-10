@@ -494,21 +494,18 @@
     </div>
 
     <script>
-        // Search functionality
-        document.getElementById('searchButton').addEventListener('click', function () {
-            const searchTerm = document.getElementById('searchClass').value.toLowerCase();
+        
+        // Automatic Search functionality
+        document.getElementById('searchClass').addEventListener('input', function () {
+            const searchTerm = this.value.toLowerCase();
 
-            if (searchTerm.trim() === '') {
-                alert('Please enter a search term');
-                return;
-            }
-
-            // Filter upcoming classes
-            const upcomingClasses = document.querySelectorAll('#upcomingClasses .class-item');
+            // Select all classes in both Reserved and Available sections
+            const allClassItems = document.querySelectorAll('.class-item');
             let foundCount = 0;
 
-            upcomingClasses.forEach(item => {
+            allClassItems.forEach(item => {
                 const text = item.textContent.toLowerCase();
+
                 if (text.includes(searchTerm)) {
                     item.style.display = 'flex';
                     foundCount++;
@@ -517,18 +514,8 @@
                 }
             });
 
-            if (foundCount === 0) {
-                alert('No classes found matching your search');
-            } else {
-                alert(`Found ${foundCount} matching class(es)`);
-            }
-        });
-
-        // Search on Enter key
-        document.getElementById('searchClass').addEventListener('keypress', function (event) {
-            if (event.key === 'Enter') {
-                document.getElementById('searchButton').click();
-            }
+            // Optional: Log count to console for debugging instead of alert
+            console.log(`Matching classes: ${foundCount}`);
         });
 
         // Category card click handlers
@@ -594,4 +581,5 @@
     </script>
 
 </body>
+
 </html>
