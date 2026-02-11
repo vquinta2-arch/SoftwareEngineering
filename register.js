@@ -2,11 +2,11 @@
 document.getElementById("registerForm").addEventListener("submit", function (e) {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
-  const phone_number = document.getElementById('phonenumber').value()
+  // const phone_number = document.getElementById('phone').value;
   const error = document.getElementById("error");
   const confirm_password = document.getElementById("confirm_password").value;
 
-  error.textContent = "";
+  error.textContent = "test";
 
   // Email validation regex
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
