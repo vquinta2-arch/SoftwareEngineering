@@ -6,7 +6,7 @@ document.getElementById("registerForm").addEventListener("submit", function (e) 
   const error = document.getElementById("error");
   const confirm_password = document.getElementById("confirm_password").value;
 
-  error.textContent = "test";
+  error.textContent = "";
 
   // Email validation regex
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
