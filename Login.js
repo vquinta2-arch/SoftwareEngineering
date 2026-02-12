@@ -12,7 +12,7 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
   // ^(?=.*[0-9])       -> Must contain at least one number
   // ^(?=.*[!@#$%^&*])  -> Must contain at least one special character
   // .{8,}              -> Must be at least 8 characters long
-  const passwordRegex = /^(?=.*[0-9])(?=.*[!@#$%^&*]).{8,}$/;
+  const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/;
 
   // 1. Check Email Validity
   if (!emailRegex.test(email)) {
