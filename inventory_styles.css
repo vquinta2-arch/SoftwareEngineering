@@ -372,33 +372,81 @@ body {
     }
 }
 
+.alert-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10000;
+    backdrop-filter: blur(8px);
+}
+
 .custom-alert {
-    padding: 15px 20px;
-    margin-bottom: 20px;
-    border-radius: 8px;
-    position: relative;
-    font-weight: 500;
-}
-
-.custom-alert.success {
-    background-color: #e6f4ea;
-    color: #1e7e34;
-    border-left: 6px solid #28a745;
-}
-
-.custom-alert.error {
-    background-color: #fdecea;
-    color: #a71d2a;
-    border-left: 6px solid #dc3545;
-}
-
-.alert-close {
-    position: absolute;
-    right: 12px;
-    top: 8px;
-    background: none;
+    background: white;
+    padding: 40px;
+    border-radius: 24px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    text-align: center;
+    max-width: 450px;
+    width: 90%;
+    animation: alertPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     border: none;
-    font-size: 22px;
-    font-weight: bold;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}
+
+@keyframes alertPop{
+    from { opacity: 0; transform: scale(0.8) translateY(20px);}
+    to { opacity: 1; transform: scale(1) translate(0);}
+}
+
+.alert-icon {
+    font-size: 5em;
+    margin-bottom: 5px;
+}
+
+.custom-alert.success .alert-icon { color: #38ef7d; }
+.custom-alert.error .alert-icon { color: #ee0979; }
+
+.alert-content h3 {
+    font-size: 1.8em;
+    margin-bottom: 8px;
+    color: #333;
+    font-weight: 700;
+}
+
+.alert-content p {
+    color: #666;
+    font-size: 1.1em;
+    line-height: 1.6;
+}
+
+.alert-close-btn {
+    margin-top: 10px;
+    padding: 14px 45px;
+    border: none;
+    border-radius: 50px;
+    font-size: 1.1em;
+    font-weight: 600;
     cursor: pointer;
+    transition: all 0.3s;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    width: 100%;
+}
+
+.alert-close-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+}
+
+.alert-close-btn:active {
+    transform: translateY(0);
 }
