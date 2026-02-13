@@ -100,8 +100,8 @@ function showStatusBanner() {
 }
 
 async function loadReservations() {
-    const reservedContainer = document.getElementById('upcomingClasses');
-    const availableContainer = document.getElementById('classHistory');
+    const reservedContainer = document.getElementById('reservedClasses');
+    const availableContainer = document.getElementById('availableClasses');
 
     if (!reservedContainer || !availableContainer) return;
 
