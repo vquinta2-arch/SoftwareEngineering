@@ -2,7 +2,9 @@
 document.getElementById("registerForm").addEventListener("submit", function (e) {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
+  // const phone_number = document.getElementById('phone').value;
   const error = document.getElementById("error");
+  const confirm_password = document.getElementById("confirm_password").value;
 
   error.textContent = "";
 
@@ -28,6 +30,12 @@ document.getElementById("registerForm").addEventListener("submit", function (e) 
   if (!passwordRegex.test(password)) {
     error.textContent =
       "Password must include at least one number and one special character.";
+    e.preventDefault();
+    return;
+  }
+
+  if (password !== confirm_password) {
+    error.textContent = "Passwords do not match.";
     e.preventDefault();
     return;
   }

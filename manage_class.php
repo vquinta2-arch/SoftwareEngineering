@@ -1,166 +1,117 @@
 <?php
-header('Content-Type: application/json');
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
 
-$input = json_decode(file_get_contents('php://input'), true);
+$userId = 1000;
 
-$action = $input['action'] ?? $_POST['action'] ?? '';
-$className = trim($input['className'] ?? $_POST['className'] ?? '');
-$classType = trim($input['classType'] ?? $_POST['classType'] ?? '');
-$classDateTime = trim($input['classDate'] ?? $_POST['classDate'] ?? '');
-$facility = trim($input['facility'] ?? $_POST['facility'] ?? '');
+// Get POST values
+$action    = $_POST['action'] ?? '';
+$className = trim($_POST['className'] ?? '');
+$classDateTime = $_POST['classDate'] ?? '';
+$facility = trim($_POST['facility'] ?? '');
 
-if ($action === '' || $className === '' || $classDateTime === '' || $facility === '') {
-    echo json_encode([
-        'success' => false,
-        'message' => 'Missing required fields.'
-    ]);
-    exit;
+if (!$action || !$className || !$classDateTime || !$facility) {
+    die("❌ Missing required fields.");
 }
 
-$host = 'localhost';
-$dbusername = 'root';
-$dbpassword = '';
-$dbname = 'FusionFitness';
+// Load DB credentials
+$env = parse_ini_file(__DIR__ . '/.env');
+if (!$env) {
+    die("❌ Failed to load .env file");
+}
 
-$conn = new mysqli($host, $dbusername, $dbpassword, $dbname);
+$conn = new mysqli(
+    $env['DB_HOST'],
+    $env['DB_USER'],
+    $env['DB_PASS'],
+    $env['DB_NAME']
+);
 
 if ($conn->connect_error) {
-    echo json_encode([
-        'success' => false,
-        'message' => 'Database connection failed.'
-    ]);
-    exit;
+    die("❌ DB Connection failed: " . $conn->connect_error);
 }
 
-// Convert datetime-local to date/time
+// Convert datetime-local to date + time
 $dateTime = DateTime::createFromFormat('Y-m-d\TH:i', $classDateTime);
 if (!$dateTime) {
-    echo json_encode([
-        'success' => false,
-        'message' => 'Invalid date/time format.'
-    ]);
-    $conn->close();
-    exit;
+    die("❌ Invalid date/time format.");
 }
 
 $classDate = $dateTime->format('Y-m-d');
 $classStartTime = $dateTime->format('H:i:s');
 
-// Lookup facility by name
-$facilityStmt = $conn->prepare('SELECT FacilityID FROM Facilities WHERE Facility_Name = ?');
-$facilityStmt->bind_param('s', $facility);
+// Lookup FacilityID
+$facilityStmt = $conn->prepare("SELECT FacilityID FROM Facilities WHERE Facility_Name = ?");
+$facilityStmt->bind_param("s", $facility);
 $facilityStmt->execute();
 $facilityResult = $facilityStmt->get_result();
 $facilityRow = $facilityResult->fetch_assoc();
 $facilityStmt->close();
 
 if (!$facilityRow) {
-    echo json_encode([
-        'success' => false,
-        'message' => 'Facility not found. Please check the facility name.'
-    ]);
-    $conn->close();
-    exit;
+    die("❌ Facility not found.");
 }
 
 $facilityId = (int)$facilityRow['FacilityID'];
 
 // Lookup class by title + facility + date + start time
-$classStmt = $conn->prepare('SELECT ClassID FROM Classes WHERE Title = ? AND FacilityID = ? AND Class_Date = ? AND Class_Start_Time = ?');
-$classStmt->bind_param('siss', $className, $facilityId, $classDate, $classStartTime);
+$classStmt = $conn->prepare(
+    "SELECT ClassID 
+     FROM Classes 
+     WHERE Title = ? AND FacilityID = ? AND Class_Date = ? AND Class_Start_Time = ?"
+);
+$classStmt->bind_param("siss", $className, $facilityId, $classDate, $classStartTime);
 $classStmt->execute();
 $classResult = $classStmt->get_result();
-$classRow = $classResult->fetch_assoc();
-$classStmt->close();
 
-if (!$classRow) {
-    echo json_encode([
-        'success' => false,
-        'message' => 'Class not found at this facility. Please verify the class name and time.'
-    ]);
-    $conn->close();
-    exit;
+if ($classResult->num_rows !== 1) {
+    die("❌ Class not found at this facility, date, or time.");
 }
 
-$classId = (int)$classRow['ClassID'];
+$classId = $classResult->fetch_assoc()['ClassID'];
 
-if ($action === 'add') {
-    // Get a default user (for now, using the first user in the database)
-    $userStmt = $conn->prepare('SELECT UserID FROM Users LIMIT 1');
-    $userStmt->execute();
-    $userResult = $userStmt->get_result();
-    $userRow = $userResult->fetch_assoc();
-    $userStmt->close();
+// ADD OR DROP logic
+if ($action === "add") {
+    // Prevent duplicates
+    $checkStmt = $conn->prepare(
+        "SELECT 1 FROM Reservations WHERE UserID = ? AND ClassID = ?"
+    );
+    $checkStmt->bind_param("ii", $userId, $classId);
+    $checkStmt->execute();
+    $checkStmt->store_result();
 
-    if (!$userRow) {
-        echo json_encode([
-            'success' => false,
-            'message' => 'No user found in the system.'
-        ]);
-        $conn->close();
-        exit;
+    if ($checkStmt->num_rows > 0) {
+        // Already added, redirect with message (optional: you can pass message via GET)
+        header("Location: inventory_page.html");
+        exit();
     }
 
-    $userId = (int)$userRow['UserID'];
-
-    $insertStmt = $conn->prepare('INSERT INTO Reservations (ClassID, UserID) VALUES (?, ?)');
-    $insertStmt->bind_param('ii', $classId, $userId);
+    $insertStmt = $conn->prepare(
+        "INSERT INTO Reservations (UserID, ClassID) VALUES (?, ?)"
+    );
+    $insertStmt->bind_param("ii", $userId, $classId);
 
     if ($insertStmt->execute()) {
-        echo json_encode([
-            'success' => true,
-            'message' => 'Class added to your schedule.'
-        ]);
+        header("Location: inventory_page.html");
+        exit();
     } else {
-        $error = $conn->errno === 1062 ? 'You are already enrolled in this class.' : 'Unable to add class.';
-        echo json_encode([
-            'success' => false,
-            'message' => $error
-        ]);
+        die("❌ Failed to add class.");
     }
 
-    $insertStmt->close();
-} elseif ($action === 'drop') {
-    // Get a default user
-    $userStmt = $conn->prepare('SELECT UserID FROM Users LIMIT 1');
-    $userStmt->execute();
-    $userResult = $userStmt->get_result();
-    $userRow = $userResult->fetch_assoc();
-    $userStmt->close();
+} elseif ($action === "drop") {
+    $deleteStmt = $conn->prepare(
+        "DELETE FROM Reservations WHERE UserID = ? AND ClassID = ?"
+    );
+    $deleteStmt->bind_param("ii", $userId, $classId);
 
-    if (!$userRow) {
-        echo json_encode([
-            'success' => false,
-            'message' => 'No user found in the system.'
-        ]);
-        $conn->close();
-        exit;
-    }
-
-    $userId = (int)$userRow['UserID'];
-
-    $deleteStmt = $conn->prepare('DELETE FROM Reservations WHERE ClassID = ? AND UserID = ?');
-    $deleteStmt->bind_param('ii', $classId, $userId);
-
-    if ($deleteStmt->execute() && $deleteStmt->affected_rows > 0) {
-        echo json_encode([
-            'success' => true,
-            'message' => 'Class dropped successfully.'
-        ]);
+    if ($deleteStmt->execute()) {
+        header("Location: inventory_page.html");
+        exit();
     } else {
-        echo json_encode([
-            'success' => false,
-            'message' => 'No matching reservation found to drop.'
-        ]);
+        die("❌ Failed to drop class.");
     }
 
-    $deleteStmt->close();
 } else {
-    echo json_encode([
-        'success' => false,
-        'message' => 'Invalid action.'
-    ]);
+    die("❌ Invalid action.");
 }
-
-$conn->close();
 ?>

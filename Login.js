@@ -1,4 +1,3 @@
-
 document.getElementById("loginForm").addEventListener("submit", function (e) {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
@@ -6,28 +5,25 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
 
   error.textContent = "";
 
-  // Email validation regex
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  // Robust Email Regex: Checks for standard user@domain.extension format
+  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
-  // Password validation regex
-  // At least 8 chars, one number, one special character
-  const passwordRegex = /^(?=.*[0-9])(?=.*[!@#$%^&*])/;
+  // Password Regex:
+  // ^(?=.*[0-9])       -> Must contain at least one number
+  // ^(?=.*[!@#$%^&*])  -> Must contain at least one special character
+  // .{8,}              -> Must be at least 8 characters long
+  const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/;
 
+  // 1. Check Email Validity
   if (!emailRegex.test(email)) {
-    error.textContent = "Please enter a valid email address.";
+    error.textContent = "Please enter a valid email address (e.g., name@example.com).";
     e.preventDefault();
     return;
   }
 
-  if (password.length < 8) {
-    error.textContent = "Password must be at least 8 characters long.";
-    e.preventDefault();
-    return;
-  }
-
+  // 2. Check Password Complexity and Length
   if (!passwordRegex.test(password)) {
-    error.textContent =
-      "Password must include at least one number and one special character.";
+    error.textContent = "Password must be at least 8 characters long and include at least one number and one special character.";
     e.preventDefault();
     return;
   }
