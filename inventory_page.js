@@ -150,4 +150,20 @@ document.addEventListener('DOMContentLoaded', () => {
             this.parentElement.remove();
         });
     });
+
+    const alertBox = document.getElementById("alertBox");
+    const closeBtn = document.getElementById("closeAlertBtn");
+
+    if (closeBtn) {
+        closeBtn.addEventListener("click", function () {
+            alertBox.style.display = "none";
+        });
+    }
+
+    // Optional: auto-hide after 5 seconds
+    if (alertBox) {
+        setTimeout(function () {
+            alertBox.style.display = "none";
+        }, 5000);
+    }
 });
