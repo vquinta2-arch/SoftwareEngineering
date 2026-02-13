@@ -35,15 +35,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['class_id']) && isset(
 // Handle FETCH
 if (isset($_GET['action']) && $_GET['action'] === 'fetch') {
     
-    // FIX: Combine Date and Time into a single DATETIME for a precise comparison against NOW()
-    // This ensures that classes happening today are correctly filtered by their start time.
-    $query = "SELECT r.ClassID, r.UserID, c.Title, f.Facility_Name, u.Email, c.Class_Date, c.Class_Start_Time, c.Class_End_Time 
-              FROM Reservations r
-              JOIN Classes c ON r.ClassID = c.ClassID
-              JOIN Users u ON r.UserID = u.UserID
-              JOIN Facilities f on c.FacilityID = f.FacilityID
-              WHERE TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
-              ORDER BY c.Class_Date ASC, c.Class_Start_Time ASC";
+    // Combine Date and Time into a single DATETIME for a precise comparison against NOW()
+    $query = "SELECT r.ClassID, r.UserID, c.Title, f.Facility_Name, u.Email, c.Class_Date, c.Class_Start_Time, c.Class_End_Time
+          FROM Reservations r
+          INNER JOIN Classes c ON r.ClassID = c.ClassID
+          INNER JOIN Users u ON r.UserID = u.UserID
+          INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
+          WHERE TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+          ORDER BY c.Class_Date ASC, c.Class_Start_Time ASC";
 
     $result = $conn->query($query);
     

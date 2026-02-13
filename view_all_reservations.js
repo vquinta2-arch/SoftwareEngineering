@@ -57,6 +57,7 @@ function loadReservations() {
                     <tr>
                         <td style="font-family: monospace; color: #a78bfa;">#${res.ClassID}-${res.UserID}</td>
                         <td><strong>${res.Title}</strong></td>
+                        <td>${res.Facility_Name}</td>
                         <td>${res.Email}</td>
                         <td>
                             ${formattedDate}<br>
