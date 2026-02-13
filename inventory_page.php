@@ -25,22 +25,10 @@ if (isset($_SESSION['alert'])) {
 
 <body>
     <?php if ($alert): ?>
-    <div id="alertOverlay" class="alert-overlay">
-        <div id="alertBox" class="custom-alert <?= htmlspecialchars($alert['type']) ?>">
-            <div class="alert-icon">
-                <?php if ($alert['type'] === 'success'): ?>
-                    <i class="fas fa-check-circle"></i>
-                <?php else: ?>
-                    <i class="fas fa-exclamation-circle"></i>
-                <?php endif; ?>
-            </div>
-            <div class="alert-content">
-                <h3><?= $alert['type'] === 'success' ? 'Success!' : 'Notice' ?></h3>
-                <p><?= htmlspecialchars($alert['message']) ?></p>
-            </div>
-            <button id="closeAlertBtn" class="alert-close-btn">Dismiss</button>
-        </div>
-    </div>
+      <div id="alertBox" class="custom-alert <?= htmlspecialchars($alert['type']) ?>">
+          <span><?= htmlspecialchars($alert['message']) ?></span>
+          <button id="closeAlertBtn">×</button>
+      </div>
     <?php endif; ?>
     <div class="container">
         <div class="header">
