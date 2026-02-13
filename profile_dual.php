@@ -124,7 +124,7 @@ $conn->close();
                 <h1><?php echo htmlspecialchars($user['First_Name']); ?> 👋</h1>
                 <p><?php echo htmlspecialchars($user['Email']); ?></p>
                 <div class="profile-actions">
-                    <a href="inventory_page.html" class="btn btn-primary">
+                    <a href="inventory_page.php" class="btn btn-primary">
                         <i class="fas fa-dumbbell"></i> Browse Classes
                     </a>
                     <a href="view_all_reservations.html" class="btn btn-primary">
