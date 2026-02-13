@@ -18,7 +18,7 @@ function loadReservations() {
             const tbody = document.getElementById('reservationTableBody');
             
             if (!data || data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:40px;">No upcoming reservations found.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px;">No upcoming reservations found.</td></tr>';
                 return;
             }
             
