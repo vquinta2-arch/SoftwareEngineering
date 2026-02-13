@@ -45,6 +45,12 @@ BEGIN
     FROM Classes
     WHERE ClassID = p_ClassID;
 
+    -- Date check
+    IF class_date < CURDATE() THEN
+		SIGNAL SQLSTATE '45000' -- User defined exception code
+        SET MESSAGE_TEXT = "Error: Class is in the past!";
+    END IF;
+
     -- Capacity check
     SELECT COUNT(*) INTO current_enrollment
     FROM Reservations
