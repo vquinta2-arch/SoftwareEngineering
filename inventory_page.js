@@ -7,11 +7,28 @@ function createClassItemMarkup(item) {
         minute: '2-digit'
     });
 
+    // Format end time if available
+    let endTimeStr = '';
+    if (item.Class_End_Time) {
+        const endObj = new Date(`${item.Class_Date}T${item.Class_End_Time}`);
+        endTimeStr = endObj.toLocaleTimeString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+        });
+    }
+
+    // Include facility name and end time if available
+    let facilityStr = item.Facility_Name ? `<p><i class="fas fa-building"></i> ${item.Facility_Name}</p>` : '';
+    let endTimeDisplay = endTimeStr ? `<p><i class="fas fa-clock"></i> Ends: ${endTimeStr}</p>` : '';
+
     return `
         <div class="class-item">
             <div class="class-info">
                 <h3>${item.Title}</h3>
                 <p><i class="far fa-clock"></i> ${dateStr}</p>
+                ${facilityStr}
+                ${endTimeDisplay}
             </div>
         </div>`;
 }
@@ -51,6 +68,35 @@ function wireSearchInput() {
         const searchTerm = event.target.value.toLowerCase();
         filterVisibleClasses(searchTerm);
     });
+}
+
+function showStatusBanner() {
+    const banner = document.getElementById('statusBanner');
+    if (!banner) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get('status');
+    if (!status) return;
+
+    const statusMap = {
+        added: { text: 'Reservation added successfully.', className: 'status-success' },
+        dropped: { text: 'Reservation canceled.', className: 'status-success' },
+        duplicate: { text: 'You are already registered for this class.', className: 'status-warning' },
+        full: { text: 'This class is full.', className: 'status-warning' },
+        conflict: { text: 'Time conflict with another reservation.', className: 'status-warning' },
+        past: { text: 'Cannot reserve a class in the past.', className: 'status-error' },
+        error: { text: 'Something went wrong. Please try again.', className: 'status-error' }
+    };
+
+    const config = statusMap[status];
+    if (!config) return;
+
+    banner.textContent = config.text;
+    banner.className = `status-banner is-visible ${config.className}`;
+
+    params.delete('status');
+    const newUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
+    window.history.replaceState({}, document.title, newUrl);
 }
 
 async function loadReservations() {
@@ -94,6 +140,7 @@ async function loadReservations() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    showStatusBanner();
     wireSearchInput();
     wireCategoryCards();
     loadReservations();

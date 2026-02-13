@@ -167,6 +167,38 @@ body {
     font-size: 1.2em;
 }
 
+.status-banner {
+    display: none;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 0.95em;
+    font-weight: 500;
+    margin-bottom: 16px;
+    border: 1px solid transparent;
+}
+
+.status-banner.is-visible {
+    display: block;
+}
+
+.status-success {
+    background: rgba(56, 239, 125, 0.15);
+    border-color: rgba(17, 153, 142, 0.4);
+    color: #0f5132;
+}
+
+.status-warning {
+    background: rgba(255, 193, 7, 0.15);
+    border-color: rgba(255, 193, 7, 0.4);
+    color: #7a5a00;
+}
+
+.status-error {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #7f1d1d;
+}
+
 .form-group {
     margin-bottom: 20px;
 }
