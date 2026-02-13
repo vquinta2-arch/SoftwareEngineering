@@ -8,25 +8,27 @@ CREATE PROCEDURE RegisterForClass (
     IN p_ClassID INT
 )
 BEGIN
-    DECLARE class_capacity INT;
-    DECLARE current_enrollment INT;
-    DECLARE class_date DATE;
-    DECLARE start_time TIME;
-    DECLARE end_time TIME;
-    DECLARE conflict_count INT;
+    DECLARE v_capacity INT;
+    DECLARE v_current_enrollment INT;
+    DECLARE v_class_date DATE;
+    DECLARE v_start_time TIME;
+    DECLARE v_end_time TIME;
+    DECLARE v_conflict_count INT;
     
     START TRANSACTION;
 
     -- Check class exists
     IF NOT EXISTS (SELECT 1 FROM Classes WHERE ClassID = p_ClassID) THEN
-        SIGNAL SQLSTATE '45000' -- User defined exception code
-        SET MESSAGE_TEXT = "Error: Class does not exist!";
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "❌ Class does not exist!";
     END IF;
     
     -- Check user exists
     IF NOT EXISTS (SELECT 1 FROM Users WHERE UserID = p_UserID) THEN
-        SIGNAL SQLSTATE '45000' -- User defined exception code
-        SET MESSAGE_TEXT = "Error: User does not exist!";
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "❌ User does not exist!";
     END IF;
     
      -- Already registered check
@@ -35,44 +37,50 @@ BEGIN
         WHERE ClassID = p_ClassID
           AND UserID = p_UserID
     ) THEN
+        ROLLBACK;
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = "Error: Already reserved this class!";
+        SET MESSAGE_TEXT = "❌ Already registered for this class.";
     END IF;
 
     -- Get class details
     SELECT Capacity, Class_Date, Class_Start_Time, Class_End_Time
-    INTO class_capacity, class_date, start_time, end_time
+    INTO v_capacity, v_class_date, v_start_time, v_end_time
     FROM Classes
-    WHERE ClassID = p_ClassID;
+    WHERE ClassID = p_ClassID
+    LIMIT 1;
 
-    -- Date check
-    IF class_date < CURDATE() THEN
-		SIGNAL SQLSTATE '45000' -- User defined exception code
-        SET MESSAGE_TEXT = "Error: Class is in the past!";
+    -- Date check (Past date/time)
+    IF v_class_date < CURDATE() OR (v_class_date = CURDATE() AND v_start_time < CURTIME()) THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "❌ Cannot register for past classes.";
     END IF;
 
     -- Capacity check
-    SELECT COUNT(*) INTO current_enrollment
+    SELECT COUNT(*) INTO v_current_enrollment
     FROM Reservations
     WHERE ClassID = p_ClassID;
 
-    IF current_enrollment >= class_capacity THEN
-        SIGNAL SQLSTATE '45000' -- User defined exception code
-        SET MESSAGE_TEXT = "Error: Class is at full capacity!";
+    IF v_current_enrollment >= v_capacity THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "❌ Class is at full capacity.";
     END IF;
 
     -- Time conflict check
-    SELECT COUNT(*) INTO current_enrollment
+    -- Check if user is already reserved for a class on the same day that overlaps in time
+    SELECT COUNT(*) INTO v_conflict_count
     FROM Reservations r
     JOIN Classes c ON r.ClassID = c.ClassID
     WHERE r.UserID = p_UserID
-      AND c.Class_Date = class_date
-      AND start_time < c.Class_End_Time
-      AND end_time > c.Class_Start_Time;
+      AND c.Class_Date = v_class_date
+      AND v_start_time < c.Class_End_Time
+      AND v_end_time > c.Class_Start_Time;
 
-    IF conflict_count > 0 THEN
-        SIGNAL SQLSTATE '45000' -- User defined exception code
-        SET MESSAGE_TEXT = "Error: User is reserved for a class with a conflicting time!";
+    IF v_conflict_count > 0 THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "❌ Class has a time conflict with another class.";
     END IF;
 
     -- Insert reservation
