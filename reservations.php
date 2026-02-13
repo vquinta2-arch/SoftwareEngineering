@@ -24,8 +24,8 @@ if ($conn->connect_error) {
     exit;
 }
 
-// Get the logged-in User ID (fallback to 1000 for testing if session is empty)
-$current_user_id = $_SESSION['user_id'] ?? 1000;
+// Use hardcoded user 1000 for testing
+$current_user_id = 1000;
 
 $data = [
     'reserved' => [],
@@ -34,9 +34,10 @@ $data = [
 
 // FETCH RESERVED CLASSES (Already registered)
 $sql_reserved = "
-    SELECT r.ClassID, r.UserID, c.Title, c.Class_Date, c.Class_Start_Time
+    SELECT r.ClassID, r.UserID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
     FROM Reservations r
     INNER JOIN Classes c ON r.ClassID = c.ClassID
+    INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
     WHERE r.UserID = ? 
     AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
     ORDER BY c.Class_Date, c.Class_Start_Time
