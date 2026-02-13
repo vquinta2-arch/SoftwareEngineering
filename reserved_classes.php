@@ -53,12 +53,14 @@ while ($row = $res_reserved->fetch_assoc()) {
 
 // FETCH AVAILABLE CLASSES (Not yet registered)
 $sql_available = "
-    SELECT r.ClassID, r.UserID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
-    FROM Reservations r
-    INNER JOIN Classes c ON r.ClassID = c.ClassID
+    SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
+    FROM Classes c
     INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
-    WHERE r.UserID = ? 
-    AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+    WHERE TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+    AND NOT EXISTS (
+    SELECT 1 
+    FROM Reservations r
+    WHERE r.ClassID = c.ClassID AND r.UserID = ?)
     ORDER BY c.Class_Date, c.Class_Start_Time
 ";
 
