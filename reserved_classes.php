@@ -52,12 +52,12 @@ while ($row = $res_reserved->fetch_assoc()) {
 }
 
 // FETCH AVAILABLE CLASSES (Not yet registered)
-// Logic: Join Classes to Reservations, filter for records where NO reservation exists for THIS user.
 $sql_available = "
-    SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time
-    FROM Classes c
-    LEFT JOIN Reservations r ON c.ClassID = r.ClassID AND r.UserID = ?
-    WHERE r.ClassID IS NULL
+    SELECT r.ClassID, r.UserID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
+    FROM Reservations r
+    INNER JOIN Classes c ON r.ClassID = c.ClassID
+    INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
+    WHERE r.UserID = ? 
     AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
     ORDER BY c.Class_Date, c.Class_Start_Time
 ";
