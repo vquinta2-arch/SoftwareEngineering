@@ -144,4 +144,26 @@ document.addEventListener('DOMContentLoaded', () => {
     wireSearchInput();
     wireCategoryCards();
     loadReservations();
+
+    document.querySelectorAll('.alert-close').forEach(btn => {
+        btn.addEventListener('click', function () {
+            this.parentElement.remove();
+        });
+    });
+
+    const alertBox = document.getElementById("alertBox");
+    const closeBtn = document.getElementById("closeAlertBtn");
+
+    if (closeBtn) {
+        closeBtn.addEventListener("click", function () {
+            alertBox.style.display = "none";
+        });
+    }
+
+    // Optional: auto-hide after 5 seconds
+    if (alertBox) {
+        setTimeout(function () {
+            alertBox.style.display = "none";
+        }, 5000);
+    }
 });

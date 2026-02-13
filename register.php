@@ -78,7 +78,7 @@ if ($stmt->execute()) {
     // Optional: automatically log in the user
     $_SESSION['user_id'] = $stmt->insert_id;
     $_SESSION['email'] = $email;
-    header("Location: inventory_page.html");
+    header("Location: profile_dual.php");
     exit();
 } else {
     // Duplicate email or other error

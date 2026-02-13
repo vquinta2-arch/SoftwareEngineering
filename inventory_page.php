@@ -1,3 +1,14 @@
+<?php
+session_start();
+
+$alert = null;
+
+if (isset($_SESSION['alert'])) {
+    $alert = $_SESSION['alert'];
+    unset($_SESSION['alert']); // Clears after displaying once
+}
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -13,6 +24,12 @@
 </head>
 
 <body>
+    <?php if ($alert): ?>
+      <div id="alertBox" class="custom-alert <?= htmlspecialchars($alert['type']) ?>">
+          <span><?= htmlspecialchars($alert['message']) ?></span>
+          <button id="closeAlertBtn">×</button>
+      </div>
+    <?php endif; ?>
     <div class="container">
         <div class="header">
             <div class="header-row">

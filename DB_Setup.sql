@@ -61,6 +61,7 @@ CREATE TABLE Classes(
 	ClassID INT AUTO_INCREMENT NOT NULL,
     InstructID INT,
 	FacilityID INT NOT NULL,
+	FacilityRoomID INT NOT NULL,
     Class_Date DATE NOT NULL,
     Class_Start_Time TIME NOT NULL,
     Class_End_Time TIME NOT NULL,
@@ -68,6 +69,8 @@ CREATE TABLE Classes(
 	Title NVARCHAR(50) NOT NULL,
 	Description NVARCHAR(150) NOT NULL,
     CONSTRAINT FK_Classes_InstructID FOREIGN KEY (InstructID) REFERENCES Instructors(InstructID),
+	CONSTRAINT FK_Classes_InstructID FOREIGN KEY (FacilityID) REFERENCES Facilities(FacilityID),
+	CONSTRAINT FK_Classes_InstructID FOREIGN KEY (FacilityRoomID) REFERENCES FacilityRooms(FacilityRoomID),
 	PRIMARY KEY (ClassID, FacilityID)
 );
 
