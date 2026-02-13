@@ -144,4 +144,10 @@ document.addEventListener('DOMContentLoaded', () => {
     wireSearchInput();
     wireCategoryCards();
     loadReservations();
+
+    document.querySelectorAll('.alert-close').forEach(btn => {
+        btn.addEventListener('click', function () {
+            this.parentElement.remove();
+        });
+    });
 });
