@@ -52,8 +52,8 @@ if ($result->num_rows === 1) {
         $_SESSION['user_id'] = $user['UserID'];
         $_SESSION['email'] = $user['Email'];
 
-        // Secure redirect
-        header("Location: inventory_page.html");
+        // Redirect to profile page after successful login
+        header("Location: profile_dual.php");
         exit();
     } else {
         echo "❌ Invalid password";

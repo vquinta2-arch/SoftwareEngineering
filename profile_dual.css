@@ -1,0 +1,332 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.dashboard-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 25px;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+/* LEFT PANEL */
+.left-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.profile-card {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    text-align: center;
+}
+
+.profile-card h1 {
+    color: #667eea;
+    font-size: 1.8em;
+    margin-bottom: 8px;
+}
+
+.profile-card p {
+    color: #666;
+    font-size: 0.95em;
+    margin-bottom: 20px;
+}
+
+.profile-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.btn {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.95em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-decoration: none;
+    display: block;
+    font-family: 'Poppins', sans-serif;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+}
+
+.stats-card {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.stat {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.stat:last-child {
+    margin-bottom: 0;
+}
+
+.stat-icon {
+    font-size: 1.8em;
+    color: #667eea;
+    min-width: 40px;
+    text-align: center;
+}
+
+.stat-info h3 {
+    color: #667eea;
+    font-size: 1.3em;
+    margin-bottom: 2px;
+}
+
+.stat-info p {
+    color: #666;
+    font-size: 0.85em;
+}
+
+/* RIGHT PANEL */
+.right-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.panel-section {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #667eea;
+}
+
+.section-header i {
+    font-size: 1.3em;
+    color: #667eea;
+}
+
+.section-header h2 {
+    color: #667eea;
+    font-size: 1.3em;
+}
+
+.upcoming-list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.upcoming-item {
+    background: #f9f9f9;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    border-left: 3px solid #667eea;
+}
+
+.upcoming-item h3 {
+    color: #333;
+    font-size: 1em;
+    margin-bottom: 6px;
+}
+
+.upcoming-item p {
+    color: #666;
+    font-size: 0.85em;
+    margin-bottom: 4px;
+}
+
+.history-scroll {
+    max-height: 350px;
+    overflow-y: auto;
+}
+
+.history-item {
+    display: grid;
+    grid-template-columns: 2fr 1.5fr 1fr;
+    gap: 15px;
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+    font-size: 0.9em;
+}
+
+.history-item:last-child {
+    border-bottom: none;
+}
+
+.history-item:hover {
+    background: #f9f9f9;
+}
+
+.history-class {
+    color: #333;
+    font-weight: 500;
+}
+
+.history-facility {
+    color: #666;
+}
+
+.history-date {
+    color: #999;
+    font-size: 0.85em;
+}
+
+.no-data {
+    text-align: center;
+    padding: 30px;
+    color: #999;
+}
+
+.no-data a {
+    color: #667eea;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.no-data a:hover {
+    text-decoration: underline;
+}
+
+/* CHANGE: Item actions container - holds drop/action buttons for each class card */
+.item-actions {
+    margin-top: 12px;
+    display: flex;
+    gap: 8px;
+}
+
+/* CHANGE: Generic action button styles - flexible layout for drop/future action buttons */
+.btn-action {
+    flex: 1;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-family: 'Poppins', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+/* CHANGE: Drop class button styling - red color for destructive action */
+.btn-drop {
+    background: #ff6b6b;
+    color: white;
+}
+
+.btn-drop:hover {
+    background: #ee5a52;
+    transform: translateY(-2px);
+    box-shadow: 0 3px 10px rgba(255, 107, 107, 0.3);
+}
+
+@media (max-width: 1024px) {
+    .dashboard-wrapper {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .stat {
+        gap: 10px;
+    }
+
+    .section-header h2 {
+        font-size: 1.1em;
+    }
+
+    .history-item {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* CHANGE: Status banner - fixed position toast notification for feedback messages */
+/* Shows at top-right corner, appears when status parameter in URL, slides in with animation */
+/* Messages: success (green), warning (yellow), error (red) based on status code */
+.status-banner {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 16px 20px;
+    border-radius: 10px;
+    background: white;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+    font-weight: 600;
+    display: none;
+    z-index: 1000;
+    animation: slideIn 0.3s ease-out;
+}
+
+/* Show banner when JavaScript adds is-visible class */
+.status-banner.is-visible {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Success state - green border/text for added/dropped actions */
+.status-banner.is-success {
+    border-left: 4px solid #51cf66;
+    color: #2b8a3e;
+}
+
+/* Warning state - yellow border/text for duplicate/non-critical issues */
+.status-banner.is-warning {
+    border-left: 4px solid #ffd93d;
+    color: #b8a401;
+}
+
+/* Error state - red border/text for errors and validation failures */
+.status-banner.is-error {
+    border-left: 4px solid #ff6b6b;
+    color: #c92a2a;
+}
+
+/* Slide-in animation for banner appearance */
+@keyframes slideIn {
+    from {
+        transform: translateX(400px);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}

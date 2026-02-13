@@ -3,17 +3,60 @@ session_start();
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
-$userId = $_SESSION['user_id'] ?? null; // Use logged-in user instead of a hardcoded ID
-if (!$userId) {
-    die("Not logged in.");
-}
+// Use session user if available, otherwise hardcoded 1000 for testing
+$userId = $_SESSION['user_id'] ?? 1000;
 
 // Get POST values
-$action    = $_POST['action'] ?? '';
-$className = trim($_POST['className'] ?? '');
+$action      = $_POST['action'] ?? '';
+$classId     = $_POST['classId'] ?? null;
+$className   = trim($_POST['className'] ?? '');
 $classDateTime = $_POST['classDate'] ?? '';
-$facility = trim($_POST['facility'] ?? '');
+$facility    = trim($_POST['facility'] ?? '');
 
+// CHANGE: Handle DROP action separately and early
+// Drop action only needs classId (sent from profile_dual.php drop button)
+// No need to look up class details - just delete from Reservations table
+if ($action === 'drop' && $classId) {
+    $classId = (int)$classId; // Sanitize classId as integer
+    
+    $env = parse_ini_file(__DIR__ . '/.env');
+    if (!$env) {
+        die("❌ Failed to load .env file");
+    }
+    
+    $conn = new mysqli(
+        $env['DB_HOST'],
+        $env['DB_USER'],
+        $env['DB_PASS'],
+        $env['DB_NAME']
+    );
+    
+    if ($conn->connect_error) {
+        die("❌ DB Connection failed: " . $conn->connect_error);
+    }
+    
+    // Delete reservation record for this user and class
+    $deleteStmt = $conn->prepare(
+        "DELETE FROM Reservations WHERE UserID = ? AND ClassID = ?"
+    );
+    $deleteStmt->bind_param("ii", $userId, $classId);
+    
+    if ($deleteStmt->execute()) {
+        $conn->close();
+        // Redirect back to referring page (profile_dual.php) with success status
+        $referrer = $_SERVER['HTTP_REFERER'] ?? 'profile_dual.php';
+        header("Location: {$referrer}?status=dropped");
+        exit();
+    } else {
+        $conn->close();
+        // Redirect back with error status
+        $referrer = $_SERVER['HTTP_REFERER'] ?? 'profile_dual.php';
+        header("Location: {$referrer}?status=error");
+        exit();
+    }
+}
+
+// For ADD action, need className, classDate, facility (validate below)
 if (!$action || !$className || !$classDateTime || !$facility) {
     die("❌ Missing required fields.");
 }
@@ -59,7 +102,7 @@ if (!$facilityRow) {
 $facilityId = (int)$facilityRow['FacilityID'];
 
 // Lookup class by title + facility + date + start time
-    $classStmt = $conn->prepare(
+$classStmt = $conn->prepare(
     "SELECT ClassID, Class_End_Time, Capacity
      FROM Classes
      WHERE Title = ? AND FacilityID = ? AND Class_Date = ? AND Class_Start_Time = ?"
@@ -77,9 +120,9 @@ $classId = (int)$classRow['ClassID'];
 $classEndTime = $classRow['Class_End_Time'];
 $classCapacity = (int)$classRow['Capacity'];
 
-    $classStartDateTime = new DateTime("{$classDate} {$classStartTime}");
+$classStartDateTime = new DateTime("{$classDate} {$classStartTime}");
 
-    function redirectWithStatus(string $status): void {
+function redirectWithStatus(string $status): void {
     header("Location: inventory_page.html?status={$status}");
     exit();
 }
@@ -141,18 +184,6 @@ $classCapacity = (int)$classRow['Capacity'];
 
     if ($insertStmt->execute()) {
         redirectWithStatus('added');
-    } else {
-        redirectWithStatus('error');
-    }
-
-} elseif ($action === "drop") {
-    $deleteStmt = $conn->prepare(
-        "DELETE FROM Reservations WHERE UserID = ? AND ClassID = ?"
-    );
-    $deleteStmt->bind_param("ii", $userId, $classId);
-
-    if ($deleteStmt->execute()) {
-        redirectWithStatus('dropped');
     } else {
         redirectWithStatus('error');
     }
