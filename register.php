@@ -45,11 +45,11 @@ $stmt = $conn->prepare("
     VALUES (?, ?, ?, ?, ?, ?)
 ");
 
-// Check if email already exists
+// Check if email already exists before insert
 $checkStmt = $conn->prepare("SELECT UserID FROM Users WHERE Email = ?");
 $checkStmt->bind_param("s", $email);
 $checkStmt->execute();
-$chechStmt->store_result();
+$checkStmt->store_result();
 
 if ($checkStmt->num_rows > 0){
     die("❌ An account with that email already exists");
@@ -75,7 +75,6 @@ $stmt->bind_param(
 
 // Execute and check
 if ($stmt->execute()) {
-    echo "✅ User registered successfully!";
     // Optional: automatically log in the user
     $_SESSION['user_id'] = $stmt->insert_id;
     $_SESSION['email'] = $email;
@@ -83,9 +82,7 @@ if ($stmt->execute()) {
     exit();
 } else {
     // Duplicate email or other error
-    echo "❌ Registration failed: " . $stmt->error;
-    header("Location: registration.html");
-    exit();
+    die("Registration failed: " . $stmt->error);
 }
 
 // Close statement and connection, cleanup

@@ -18,12 +18,7 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     die("❌ Please enter a valid email address.");
 }
 
-// 3. Server-side Password Complexity Verification
-// Regex: 8+ chars, at least one digit, at least one special char
-$passwordRegex = '/^(?=.*[0-9])(?=.*[!@#$%^&*]).{8,}$/';
-if (!preg_match($passwordRegex, $password)) {
-    die("❌ Password must be at least 8 characters long and include at least one number and one special character.");
-}
+// Note: Password complexity checks belong in registration, not login.
 
 // Load database credentials
 $env = parse_ini_file(__DIR__ . '/.env');

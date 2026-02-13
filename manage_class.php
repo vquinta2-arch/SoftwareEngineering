@@ -1,8 +1,12 @@
 <?php
+session_start();
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
-$userId = 1000;
+$userId = $_SESSION['user_id'] ?? null; // Use logged-in user instead of a hardcoded ID
+if (!$userId) {
+    die("Not logged in.");
+}
 
 // Get POST values
 $action    = $_POST['action'] ?? '';
@@ -55,9 +59,9 @@ if (!$facilityRow) {
 $facilityId = (int)$facilityRow['FacilityID'];
 
 // Lookup class by title + facility + date + start time
-$classStmt = $conn->prepare(
-    "SELECT ClassID 
-     FROM Classes 
+    $classStmt = $conn->prepare(
+    "SELECT ClassID, Class_End_Time, Capacity
+     FROM Classes
      WHERE Title = ? AND FacilityID = ? AND Class_Date = ? AND Class_Start_Time = ?"
 );
 $classStmt->bind_param("siss", $className, $facilityId, $classDate, $classStartTime);
@@ -68,10 +72,55 @@ if ($classResult->num_rows !== 1) {
     die("❌ Class not found at this facility, date, or time.");
 }
 
-$classId = $classResult->fetch_assoc()['ClassID'];
+$classRow = $classResult->fetch_assoc();
+$classId = (int)$classRow['ClassID'];
+$classEndTime = $classRow['Class_End_Time'];
+$classCapacity = (int)$classRow['Capacity'];
+
+    $classStartDateTime = new DateTime("{$classDate} {$classStartTime}");
+
+    function redirectWithStatus(string $status): void {
+    header("Location: inventory_page.html?status={$status}");
+    exit();
+}
 
 // ADD OR DROP logic
-if ($action === "add") {
+    if ($action === "add") {
+        // Validation: past date, capacity, and time conflicts
+    if ($classStartDateTime < new DateTime()) {
+        redirectWithStatus('past');
+    }
+
+    $capacityStmt = $conn->prepare("SELECT COUNT(*) AS ReservedCount FROM Reservations WHERE ClassID = ?");
+    $capacityStmt->bind_param("i", $classId);
+    $capacityStmt->execute();
+    $capacityResult = $capacityStmt->get_result();
+    $capacityRow = $capacityResult->fetch_assoc();
+    $capacityStmt->close();
+
+    if ((int)$capacityRow['ReservedCount'] >= $classCapacity) {
+        redirectWithStatus('full');
+    }
+
+    $conflictStmt = $conn->prepare(
+        "SELECT 1
+         FROM Reservations r
+         JOIN Classes c ON r.ClassID = c.ClassID
+         WHERE r.UserID = ?
+           AND c.Class_Date = ?
+           AND c.Class_Start_Time < ?
+           AND c.Class_End_Time > ?
+           AND r.ClassID <> ?"
+    );
+    $conflictStmt->bind_param("isssi", $userId, $classDate, $classEndTime, $classStartTime, $classId);
+    $conflictStmt->execute();
+    $conflictStmt->store_result();
+    if ($conflictStmt->num_rows > 0) {
+        $conflictStmt->close();
+        redirectWithStatus('conflict');
+    }
+    $conflictStmt->close();
+
     // Prevent duplicates
     $checkStmt = $conn->prepare(
         "SELECT 1 FROM Reservations WHERE UserID = ? AND ClassID = ?"
@@ -82,8 +131,7 @@ if ($action === "add") {
 
     if ($checkStmt->num_rows > 0) {
         // Already added, redirect with message (optional: you can pass message via GET)
-        header("Location: inventory_page.html");
-        exit();
+        redirectWithStatus('duplicate');
     }
 
     $insertStmt = $conn->prepare(
@@ -92,10 +140,9 @@ if ($action === "add") {
     $insertStmt->bind_param("ii", $userId, $classId);
 
     if ($insertStmt->execute()) {
-        header("Location: inventory_page.html");
-        exit();
+        redirectWithStatus('added');
     } else {
-        die("❌ Failed to add class.");
+        redirectWithStatus('error');
     }
 
 } elseif ($action === "drop") {
@@ -105,10 +152,9 @@ if ($action === "add") {
     $deleteStmt->bind_param("ii", $userId, $classId);
 
     if ($deleteStmt->execute()) {
-        header("Location: inventory_page.html");
-        exit();
+        redirectWithStatus('dropped');
     } else {
-        die("❌ Failed to drop class.");
+        redirectWithStatus('error');
     }
 
 } else {
