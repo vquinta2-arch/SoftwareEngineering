@@ -371,3 +371,34 @@ body {
         flex-direction: column;
     }
 }
+
+.custom-alert {
+    padding: 15px 20px;
+    margin-bottom: 20px;
+    border-radius: 8px;
+    position: relative;
+    font-weight: 500;
+}
+
+.custom-alert.success {
+    background-color: #e6f4ea;
+    color: #1e7e34;
+    border-left: 6px solid #28a745;
+}
+
+.custom-alert.error {
+    background-color: #fdecea;
+    color: #a71d2a;
+    border-left: 6px solid #dc3545;
+}
+
+.alert-close {
+    position: absolute;
+    right: 12px;
+    top: 8px;
+    background: none;
+    border: none;
+    font-size: 22px;
+    font-weight: bold;
+    cursor: pointer;
+}
