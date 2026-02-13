@@ -151,19 +151,24 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    const alertBox = document.getElementById("alertBox");
+    const alertOverlay = document.getElementById("alertOverlay");
     const closeBtn = document.getElementById("closeAlertBtn");
 
-    if (closeBtn) {
+    if (closeBtn && alertOverlay) {
         closeBtn.addEventListener("click", function () {
-            alertBox.style.display = "none";
+            alertOverlay.style.display = "none";
         });
+
+        // Close when clicking outside box.
+        alertOverlay.addEventListener("click", function(e){
+            if (e.target === alertOverlay){
+                alertOverlay.style.display = "none";
     }
 
-    // Optional: auto-hide after 5 seconds
-    if (alertBox) {
+    // auto-hide after 10 seconds
+    if (alertOverlay) {
         setTimeout(function () {
             alertBox.style.display = "none";
-        }, 5000);
+        }, 10000);
     }
 });
