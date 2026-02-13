@@ -41,6 +41,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'fetch') {
               FROM Reservations r
               JOIN Classes c ON r.ClassID = c.ClassID
               JOIN Users u ON r.UserID = u.UserID
+              JOIN Facilities f on c.FacilityID = f.FacilityID
               WHERE TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
               ORDER BY c.Class_Date ASC, c.Class_Start_Time ASC";
 
