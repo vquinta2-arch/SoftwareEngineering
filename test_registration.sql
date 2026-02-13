@@ -3,7 +3,6 @@
 USE FusionFitness;
 
 -- New Classes for Testing Conflicts (Date: 2026-02-25)
--- Using existing Facility 1000 and Room 1000, Instructor 1000
 
 -- 1. Base Class: 10:00 AM - 11:30 AM
 INSERT INTO Classes (InstructID, FacilityID, FacilityRoomID, Class_Date, Class_Start_Time, Class_End_Time, Capacity, Title, Description)
