@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - FitAustin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="profile_dual.css">
+</head>
+<body>
+    <!-- Status Banner - Shows success/error messages for actions (added/dropped/error) -->
+    <!-- Hidden by default, shown via JavaScript when status URL param is present -->
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+    
+    <div class="dashboard-wrapper">
+        <!-- LEFT PANEL: Profile + Stats -->
+        <div class="left-panel">
+            <div class="profile-card">
+                <h1>John 👋</h1>
+                <p>john.doe@example.com</p>
+                <div class="profile-actions">
+                    <a href="inventory_page.html" class="btn btn-primary">
+                        <i class="fas fa-dumbbell"></i> Browse Classes
+                    </a>
+                    <a href="view_all_reservations.html" class="btn btn-primary">
+                        <i class="fas fa-list"></i> All Reservations
+                    </a>
+                </div>
+            </div>
+
+            <div class="stats-card">
+                <div class="stat">
+                    <div class="stat-icon"><i class="fas fa-calendar-check"></i></div>
+                    <div class="stat-info">
+                        <h3>3</h3>
+                        <p>Upcoming Classes</p>
+                    </div>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon"><i class="fas fa-trophy"></i></div>
+                    <div class="stat-info">
+                        <h3>12</h3>
+                        <p>Completed Classes</p>
+                    </div>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon"><i class="fas fa-fire"></i></div>
+                    <div class="stat-info">
+                        <h3>15</h3>
+                        <p>Total Reservations</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: Upcoming + History -->
+        <div class="right-panel">
+            <!-- Upcoming Classes -->
+            <div class="panel-section">
+                <div class="section-header">
+                    <i class="fas fa-calendar-check"></i>
+                    <h2>Your Next Classes</h2>
+                </div>
+                <div class="upcoming-list">
+                    <div class="upcoming-item">
+                        <h3>Power Yoga</h3>
+                        <p><i class="fas fa-building"></i> Downtown Studio</p>
+                        <p><i class="far fa-calendar"></i> Feb 14, 2026 at 9:00 AM - 10:00 AM</p>
+                        <!-- Drop Class button with form submission to manage_class.php -->
+                        <!-- Sends: action=drop, classId (instead of className/classDate/facility for simpler handling) -->
+                        <div class="item-actions">
+                            <form method="POST" action="manage_class.php" style="display: inline;">
+                                <input type="hidden" name="action" value="drop">
+                                <input type="hidden" name="classId" value="101">
+                                <button type="submit" class="btn-action btn-drop">
+                                    <i class="fas fa-times"></i> Drop Class
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="upcoming-item">
+                        <h3>HIIT Training</h3>
+                        <p><i class="fas fa-building"></i> South Congress Gym</p>
+                        <p><i class="far fa-calendar"></i> Feb 15, 2026 at 5:30 PM - 6:30 PM</p>
+                        <!-- Drop Class button with form submission to manage_class.php -->
+                        <!-- Sends: action=drop, classId (instead of className/classDate/facility for simpler handling) -->
+                        <div class="item-actions">
+                            <form method="POST" action="manage_class.php" style="display: inline;">
+                                <input type="hidden" name="action" value="drop">
+                                <input type="hidden" name="classId" value="102">
+                                <button type="submit" class="btn-action btn-drop">
+                                    <i class="fas fa-times"></i> Drop Class
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="upcoming-item">
+                        <h3>Pilates Core</h3>
+                        <p><i class="fas fa-building"></i> Central Studio</p>
+                        <p><i class="far fa-calendar"></i> Feb 16, 2026 at 10:00 AM - 11:00 AM</p>
+                        <!-- Drop Class button with form submission to manage_class.php -->
+                        <!-- Sends: action=drop, classId (instead of className/classDate/facility for simpler handling) -->
+                        <div class="item-actions">
+                            <form method="POST" action="manage_class.php" style="display: inline;">
+                                <input type="hidden" name="action" value="drop">
+                                <input type="hidden" name="classId" value="103">
+                                <button type="submit" class="btn-action btn-drop">
+                                    <i class="fas fa-times"></i> Drop Class
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Class History -->
+            <div class="panel-section">
+                <div class="section-header">
+                    <i class="fas fa-history"></i>
+                    <h2>Class History</h2>
+                </div>
+                <div class="history-scroll">
+                    <div class="history-item">
+                        <div class="history-class">Spinning</div>
+                        <div class="history-facility">Cardio Center</div>
+                        <div class="history-date">Feb 13, 2026</div>
+                    </div>
+                    <div class="history-item">
+                        <div class="history-class">Yoga Basics</div>
+                        <div class="history-facility">Downtown Studio</div>
+                        <div class="history-date">Feb 12, 2026</div>
+                    </div>
+                    <div class="history-item">
+                        <div class="history-class">Strength Training</div>
+                        <div class="history-facility">South Congress Gym</div>
+                        <div class="history-date">Feb 11, 2026</div>
+                    </div>
+                    <div class="history-item">
+                        <div class="history-class">Dance Cardio</div>
+                        <div class="history-facility">Central Studio</div>
+                        <div class="history-date">Feb 10, 2026</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Status banner functionality - displays feedback messages to users
+        // Reads status from URL params (?status=dropped, ?status=error, etc.)
+        // Called on page load to show appropriate message after user actions
+        function showStatusBanner() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const status = urlParams.get('status');
+            
+            if (!status) return; // No status param, don't show banner
+            
+            const banner = document.getElementById('statusBanner');
+            // Map status codes to user-friendly messages and CSS classes
+            const messages = {
+                'dropped': { text: '✓ Class dropped successfully', type: 'success' },
+                'added': { text: '✓ Class added successfully', type: 'success' },
+                'duplicate': { text: '⚠ You are already registered for this class', type: 'warning' },
+                'full': { text: '✗ Sorry, this class is full', type: 'error' },
+                'conflict': { text: '✗ This class conflicts with another reservation', type: 'error' },
+                'past': { text: '✗ Cannot register for a past class', type: 'error' },
+                'error': { text: '✗ An error occurred', type: 'error' }
+            };
+            
+            const data = messages[status];
+            if (data) {
+                banner.textContent = data.text;
+                // Apply appropriate CSS classes for styling (is-success, is-warning, is-error)
+                banner.className = `status-banner is-visible is-${data.type}`;
+                
+                // Auto-hide banner after 4 seconds for better UX
+                setTimeout(() => {
+                    banner.classList.remove('is-visible');
+                }, 4000);
+                
+                // Clean URL by removing status param (don't reload page, just update URL)
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+        
+        // Show banner on page load/DOM ready
+        document.addEventListener('DOMContentLoaded', showStatusBanner);
+    </script>
+</body>
+</html>
