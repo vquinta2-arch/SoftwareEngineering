@@ -106,7 +106,7 @@ async function loadReservations() {
     if (!reservedContainer || !availableContainer) return;
 
     try {
-        const response = await fetch('reservations.php');
+        const response = await fetch('reserved_classes.php');
         const data = await response.json();
         const reserved = Array.isArray(data?.reserved) ? data.reserved : [];
         const available = Array.isArray(data?.available) ? data.available : [];
