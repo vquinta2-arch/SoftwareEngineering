@@ -1,4 +1,4 @@
-# Fusion Fitness
+# FitAustin
 Creating a website for a fake comapny that has multiple faciltiies where people can sign up for classes with and without instructors.
 
 Link to project: (http://165.227.0.86/Sprint2/home_page.html)
@@ -28,12 +28,13 @@ The landing page serves as the main entry point for users and includes:
 - Navigation flow: directs users to login Log_In.html), class browsing inventory_page.html), or registration registration.html)
 
 ### Inventory Page (Manage Classes):
-The inventory page serves as a comprehensive class management system for FusionFitness. This page allows users to view, add, and drop workout classes across multiple facilities in Austin.
+The inventory page serves as a comprehensive class management system for FitAustin. This page allows users to view, add, and drop workout classes across multiple facilities in Austin.
 
 **Key Features:**
 - **Add/Drop Classes**: Users can add or drop classes by selecting a facility, entering the class name, choosing the class type, and specifying the date/time. The form connects to the backend through PHP which handles database operations.
 - **Search Functionality**: Real-time search feature allows users to filter classes by name, type, or instructor.
 - **Upcoming Classes Display**: Shows all classes the user is enrolled in with detailed information including date, time, and facility location. Each class has a "Drop" button for quick removal.
+- **View All Registered Classes**: Shows all the users that have signed up for classes and which ones with relevant information.
 - **Class History**: Displays previously attended classes with completion dates and facility information.
 - **Class Types by Location**: Interactive category cards showcasing different fitness types available around Austin (Yoga, Pilates, HIIT, Dance, Strength Training, Cycling). This will further be improved later on.
 
@@ -45,16 +46,16 @@ The inventory page serves as a comprehensive class management system for FusionF
 - Purple gradient theme that creates a premium fitness studio vibe
 
 **Database Integration:**
-The page connects to the FusionFitness database through `manage_class.php`, which handles:
+The page connects to the FitAustin database through `manage_class.php`, which handles:
 - Looking up facilities by name from the Facilities table
 - Finding classes based on title, facility, date, and time from the Classes table
 - Adding/removing reservations in the Reservations table
 - Error handling for invalid inputs or missing data
 
-All class data matches the test data in `DB_Test_Data.sql`, including the three main classes: Rock Climbing, Running, and Workout, each at different FusionFitness locations.
+All class data matches the test data in `DB_Test_Data.sql` and `test_reservations.sql`, including the three main classes: Rock Climbing, Running, and Workout, each at different FitAustin locations.
 
 ### Login & Register Pages:
-STandard login and register pages with links that let you switch to either one. input validation to only permit valid emails, passwords that meet the appropriate criteria and prevents empty fields from being sent. upon submitting a form the database then either adds the current user or validates if the email and password exist in the database before granting access to the inventory page.
+Standard login and register pages with links that let you switch to either one. input validation to only permit valid emails, passwords that meet the appropriate criteria and prevents empty fields from being sent. upon submitting a form the database then either adds the current user or validates if the email and password exist in the database before granting access to the inventory page.
 
 ### Database:
 Database is made using MySQL, with tables for Users, Instructors, Classes, Facilities, Reservations, Equipment, and Equipment Reservations.
@@ -66,21 +67,23 @@ All IDs made for these tables start at an integer value of 1000.
 - Reservations table stores a Class ID & a Users ID.
 - Equipment table stores a Equipment ID, a Facility ID, an amount of the equipment stored, the name of the equipment, and maintence notes.
 - Equipment Reservations stores a Class ID & a Equipment ID.
+- Reservation History stores past reservations for users.
 
 ---
 ## Known Issues & Bugs:
 - None for now! :)
 ---
 ## Unfinished Features:
-- Signed users all lead to the same info when logging in.
 - No way to become an instructor through the website.
+- Users get directly to the same pages without changes in between them.
 - Database is not fully fleshed out, missing auto-removal, procedures, class types, etc.
+- No way to create classes, facility rooms, equipment, and etc. for allowed parties.
 
 ---
 ## How to Setup:
 - Download MySQL and Apache to a given server or where you plan to host the server.
 - Download the DB_Setup file and run it on the given platform.
-- Download remaining files besides README & DB_Test_Data.
+- Download remaining files besides README, DB_Test_Data, and test_registration.
 - Create a .env file with the credentials to access the database (host, user, password for the user, database name)
 ---
 ## Authors
