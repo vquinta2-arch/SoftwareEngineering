@@ -4,7 +4,7 @@ session_start();
 
 // Require authenticated user; redirect to login if not signed in
 if (!isset($_SESSION['user_id'])) {
-    header('Location: login.php');
+    header('Location: login.html');
     exit;
 }
 
