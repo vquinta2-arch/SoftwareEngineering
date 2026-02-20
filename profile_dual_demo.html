@@ -17,8 +17,38 @@
         <!-- LEFT PANEL: Profile + Stats -->
         <div class="left-panel">
             <div class="profile-card">
+                <div class="profile-avatar-wrap">
+                    <div class="profile-avatar-fallback">JD</div>
+                </div>
                 <h1>John 👋</h1>
                 <p>john.doe@example.com</p>
+
+                <form method="POST" action="profile_dual_demo.html" enctype="multipart/form-data" class="profile-edit-form">
+                    <label for="profile_photo" class="btn btn-secondary btn-upload-photo">
+                        <i class="fas fa-camera"></i> Change Photo
+                    </label>
+                    <input
+                        type="file"
+                        id="profile_photo"
+                        name="profile_photo"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        class="file-input-hidden"
+                    >
+
+                    <label for="profile_bio" class="bio-label">Biography</label>
+                    <textarea
+                        id="profile_bio"
+                        name="profile_bio"
+                        maxlength="500"
+                        placeholder="Tell others a little about yourself..."
+                        class="bio-textarea"
+                    >Fitness lover based in Austin. I enjoy power yoga, strength circuits, and helping friends stay consistent with workouts.</textarea>
+
+                    <button type="submit" name="update_profile" value="1" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Save Profile
+                    </button>
+                </form>
+
                 <div class="profile-actions">
                     <a href="inventory_page.php" class="btn btn-primary">
                         <i class="fas fa-dumbbell"></i> Browse Classes
@@ -161,10 +191,16 @@
             const messages = {
                 'dropped': { text: '✓ Class dropped successfully', type: 'success' },
                 'added': { text: '✓ Class added successfully', type: 'success' },
+                'profile_updated': { text: '✓ Profile updated successfully', type: 'success' },
                 'duplicate': { text: '⚠ You are already registered for this class', type: 'warning' },
+                'profile_too_long': { text: '⚠ Bio must be 500 characters or less', type: 'warning' },
+                'profile_too_large': { text: '⚠ Photo must be 2MB or smaller', type: 'warning' },
+                'profile_bad_type': { text: '⚠ Use JPG, PNG, WEBP, or GIF for profile photo', type: 'warning' },
                 'full': { text: '✗ Sorry, this class is full', type: 'error' },
                 'conflict': { text: '✗ This class conflicts with another reservation', type: 'error' },
                 'past': { text: '✗ Cannot register for a past class', type: 'error' },
+                'profile_upload_error': { text: '✗ Failed to upload profile photo', type: 'error' },
+                'profile_error': { text: '✗ Failed to update profile', type: 'error' },
                 'error': { text: '✗ An error occurred', type: 'error' }
             };
             
@@ -185,7 +221,22 @@
         }
         
         // Show banner on page load/DOM ready
-        document.addEventListener('DOMContentLoaded', showStatusBanner);
+        document.addEventListener('DOMContentLoaded', () => {
+            showStatusBanner();
+
+            const fileInput = document.getElementById('profile_photo');
+            const fileLabel = document.querySelector('.btn-upload-photo');
+
+            if (fileInput && fileLabel) {
+                fileInput.addEventListener('change', () => {
+                    if (fileInput.files && fileInput.files.length > 0) {
+                        fileLabel.innerHTML = `<i class="fas fa-camera"></i> ${fileInput.files[0].name}`;
+                    } else {
+                        fileLabel.innerHTML = '<i class="fas fa-camera"></i> Change Photo';
+                    }
+                });
+            }
+        });
     </script>
 </body>
 </html>
