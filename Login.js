@@ -23,7 +23,7 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
 
   // 2. Check Password Complexity and Length
   if (!passwordRegex.test(password)) {
-    error.textContent = "Password must be at least 8 characters long and include at least one number and one special character.";
+    error.textContent = "Password must be at least 8 characters long and include at least one number, one character, and one special character.";
     e.preventDefault();
     return;
   }

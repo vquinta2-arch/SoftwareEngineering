@@ -13,7 +13,7 @@ document.getElementById("registerForm").addEventListener("submit", function (e) 
 
   // Password validation regex
   // At least 8 chars, one number, one special character
-  const passwordRegex = /^(?=.*[0-9])(?=.*[!@#$%^&*])/;
+  const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/;
 
   if (!emailRegex.test(email)) {
     error.textContent = "Please enter a valid email address.";
@@ -29,7 +29,7 @@ document.getElementById("registerForm").addEventListener("submit", function (e) 
 
   if (!passwordRegex.test(password)) {
     error.textContent =
-      "Password must include at least one number and one special character.";
+      "Password must include at least one number, one character, and one special character.";
     e.preventDefault();
     return;
   }
