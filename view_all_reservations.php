@@ -1,8 +1,9 @@
 <?php
+session_start();
 
 include 'auth.php';
 require_user_ids([1000]); // allow only these user IDs
-session_start();
+
 
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
@@ -64,3 +65,50 @@ if (isset($_GET['action']) && $_GET['action'] === 'fetch') {
 # Close connection
 $conn->close();
 ?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View All Reservations - FitAustin</title>
+    <link rel="stylesheet" href="view_all_reservations.css">
+</head>
+<body>
+    <div class="gradient-bg"></div>
+
+    <header>
+        <a href="home_page.html" class="logo">FitAustin</a>
+        <nav>
+            <button class="back-btn" onclick="window.location.href='inventory_page.php'">← Back </button>
+        </nav>
+    </header>
+
+    <div class="container">
+        <h1>Current & Future Reservations</h1>
+        
+        <input type="text" id="reservationSearch" class="search-box" placeholder="Filter by email or class name...">
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Reservation ID</th>
+                        <th>Class Title</th>
+                        <th>Facility</th>
+                        <th>User Email</th>
+                        <th>Start Time</th>
+                        <th>End Time</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="reservationTableBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="view_all_reservations.js"></script>
+</body>
+</html>
+
