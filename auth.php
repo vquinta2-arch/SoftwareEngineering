@@ -15,11 +15,6 @@ function require_user_ids(array $allowed_ids) {
         echo 'Forbidden';
         exit;
     }
-    else {
-        header('Location: view_all_reservations.html'); // redirect to reservations page
-        exit;
-        // Optional: You can log unauthorized access attempts here
-    }
 
 }
 
