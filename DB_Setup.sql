@@ -9,12 +9,17 @@ CREATE TABLE Users(
     Date_of_Birth DATE,
     Phone_Number NVARCHAR(12),
     Email VARCHAR(100) NOT NULL UNIQUE,
-    User_Password NVARCHAR(100) NOT NULL,
-    Profile_Bio TEXT,
-    Profile_Photo_Path VARCHAR(255)
+    User_Password NVARCHAR(100) NOT NULL
 );
 
 ALTER TABLE Users AUTO_INCREMENT = 1000;
+
+CREATE TABLE UserInfo(
+	UserID INT PRIMARY KEY NOT NULL,
+	Profile_Bio TEXT,
+    Profile_Photo_Path VARCHAR(255),
+	CONSTRAINT FK_UserInfo_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID) ON DELETE CASCADE
+);
 --
 CREATE TABLE Instructors(
 	InstructID INT AUTO_INCREMENT NOT NULL,
