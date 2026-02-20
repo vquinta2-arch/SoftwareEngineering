@@ -3,7 +3,7 @@ session_start();
 
 function require_login() {
     if (empty($_SESSION['user_id'])) {
-        header('Location: registration.html'); // or login page
+        header('Location: login.html'); // or login page
         exit;
     }
 }
