@@ -9,7 +9,9 @@ CREATE TABLE Users(
     Date_of_Birth DATE,
     Phone_Number NVARCHAR(12),
     Email VARCHAR(100) NOT NULL UNIQUE,
-    User_Password NVARCHAR(100) NOT NULL
+    User_Password NVARCHAR(100) NOT NULL,
+    Profile_Bio TEXT,
+    Profile_Photo_Path VARCHAR(255)
 );
 
 ALTER TABLE Users AUTO_INCREMENT = 1000;

@@ -98,7 +98,7 @@ if (isset($_SESSION['alert'])) {
 
             <!-- Upcoming Classes Card -->
             <div class="card">
-                <h2><i class="fas fa-calendar-check"></i> Reserved Classes</h2>
+                <h2><i class="fas fa-calendar-check"></i> Upcoming Classes</h2>
                 <div id="upcomingClasses">
                     <p id="loadingMessage">Loading classes...</p>
                 </div>

@@ -10,8 +10,8 @@ if (!isset($_SESSION['user_id'])) {
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
-// Hardcoded user for testing
-$userId = 1000;
+// Use authenticated user from session
+$userId = (int) $_SESSION['user_id'];
 
 // Load database credentials
 $env = parse_ini_file(__DIR__ . '/.env');
@@ -24,8 +24,119 @@ if ($conn->connect_error) {
     die("DB Connection failed: " . $conn->connect_error);
 }
 
+// Backward-compatible guard: ensure profile fields exist even on older local DBs
+$requiredProfileColumns = [
+    'Profile_Bio' => 'TEXT NULL',
+    'Profile_Photo_Path' => 'VARCHAR(255) NULL'
+];
+
+foreach ($requiredProfileColumns as $columnName => $definition) {
+    $checkColumnStmt = $conn->prepare("SHOW COLUMNS FROM Users LIKE ?");
+    $checkColumnStmt->bind_param("s", $columnName);
+    $checkColumnStmt->execute();
+    $checkColumnResult = $checkColumnStmt->get_result();
+    $columnExists = $checkColumnResult->num_rows > 0;
+    $checkColumnStmt->close();
+
+    if (!$columnExists) {
+        $alterSql = "ALTER TABLE Users ADD COLUMN {$columnName} {$definition}";
+        if (!$conn->query($alterSql)) {
+            die("Failed to prepare profile columns: " . $conn->error);
+        }
+    }
+}
+
+// Handle profile update (bio + optional photo upload)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
+    $bio = trim($_POST['profile_bio'] ?? '');
+
+    if (mb_strlen($bio) > 500) {
+        header('Location: profile_dual.php?status=profile_too_long');
+        exit;
+    }
+
+    $currentProfileStmt = $conn->prepare("SELECT Profile_Photo_Path FROM Users WHERE UserID = ?");
+    $currentProfileStmt->bind_param("i", $userId);
+    $currentProfileStmt->execute();
+    $currentProfileResult = $currentProfileStmt->get_result();
+    $currentProfile = $currentProfileResult->fetch_assoc();
+    $currentProfileStmt->close();
+
+    $newPhotoPath = null;
+
+    if (isset($_FILES['profile_photo']) && $_FILES['profile_photo']['error'] !== UPLOAD_ERR_NO_FILE) {
+        if ($_FILES['profile_photo']['error'] !== UPLOAD_ERR_OK) {
+            header('Location: profile_dual.php?status=profile_upload_error');
+            exit;
+        }
+
+        if ($_FILES['profile_photo']['size'] > 2 * 1024 * 1024) {
+            header('Location: profile_dual.php?status=profile_too_large');
+            exit;
+        }
+
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mimeType = $finfo->file($_FILES['profile_photo']['tmp_name']);
+        $allowedTypes = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            'image/gif' => 'gif'
+        ];
+
+        if (!isset($allowedTypes[$mimeType])) {
+            header('Location: profile_dual.php?status=profile_bad_type');
+            exit;
+        }
+
+        $uploadDirAbsolute = __DIR__ . '/uploads/profile_photos';
+        $uploadDirRelative = 'uploads/profile_photos';
+
+        if (!is_dir($uploadDirAbsolute) && !mkdir($uploadDirAbsolute, 0755, true)) {
+            header('Location: profile_dual.php?status=profile_upload_error');
+            exit;
+        }
+
+        $newFileName = 'user_' . $userId . '_' . bin2hex(random_bytes(8)) . '.' . $allowedTypes[$mimeType];
+        $absoluteTargetFile = $uploadDirAbsolute . '/' . $newFileName;
+
+        if (!move_uploaded_file($_FILES['profile_photo']['tmp_name'], $absoluteTargetFile)) {
+            header('Location: profile_dual.php?status=profile_upload_error');
+            exit;
+        }
+
+        $newPhotoPath = $uploadDirRelative . '/' . $newFileName;
+
+        if (!empty($currentProfile['Profile_Photo_Path'])) {
+            $oldPhotoPath = str_replace('\\', '/', $currentProfile['Profile_Photo_Path']);
+            $oldAbsolutePath = __DIR__ . '/' . $oldPhotoPath;
+            if (strpos($oldPhotoPath, 'uploads/profile_photos/') === 0 && file_exists($oldAbsolutePath)) {
+                @unlink($oldAbsolutePath);
+            }
+        }
+    }
+
+    if ($newPhotoPath !== null) {
+        $updateProfileStmt = $conn->prepare("UPDATE Users SET Profile_Bio = ?, Profile_Photo_Path = ? WHERE UserID = ?");
+        $updateProfileStmt->bind_param("ssi", $bio, $newPhotoPath, $userId);
+    } else {
+        $updateProfileStmt = $conn->prepare("UPDATE Users SET Profile_Bio = ? WHERE UserID = ?");
+        $updateProfileStmt->bind_param("si", $bio, $userId);
+    }
+
+    if (!$updateProfileStmt->execute()) {
+        $updateProfileStmt->close();
+        header('Location: profile_dual.php?status=profile_error');
+        exit;
+    }
+
+    $updateProfileStmt->close();
+    header('Location: profile_dual.php?status=profile_updated');
+    exit;
+}
+
 // Get user info
-$userStmt = $conn->prepare("SELECT First_Name, Last_Name, Email FROM Users WHERE UserID = ?");
+$userStmt = $conn->prepare("SELECT First_Name, Last_Name, Email, Profile_Bio, Profile_Photo_Path FROM Users WHERE UserID = ?");
 $userStmt->bind_param("i", $userId);
 $userStmt->execute();
 $userResult = $userStmt->get_result();
@@ -34,6 +145,18 @@ $userStmt->close();
 
 if (!$user) {
     die("User not found");
+}
+
+$initials = strtoupper(substr($user['First_Name'] ?? 'U', 0, 1) . substr($user['Last_Name'] ?? '', 0, 1));
+$profilePhotoUrl = '';
+
+if (!empty($user['Profile_Photo_Path'])) {
+    $candidatePhotoPath = str_replace('\\', '/', $user['Profile_Photo_Path']);
+    $absolutePhotoPath = __DIR__ . '/' . $candidatePhotoPath;
+
+    if (strpos($candidatePhotoPath, 'uploads/profile_photos/') === 0 && file_exists($absolutePhotoPath)) {
+        $profilePhotoUrl = $candidatePhotoPath . '?v=' . filemtime($absolutePhotoPath);
+    }
 }
 
 // Get upcoming classes (all)
@@ -128,8 +251,42 @@ $conn->close();
         <!-- LEFT PANEL: Profile + Stats -->
         <div class="left-panel">
             <div class="profile-card">
+                <div class="profile-avatar-wrap">
+                    <?php if (!empty($profilePhotoUrl)): ?>
+                        <img src="<?php echo htmlspecialchars($profilePhotoUrl); ?>" alt="Profile Photo" class="profile-avatar">
+                    <?php else: ?>
+                        <div class="profile-avatar-fallback"><?php echo htmlspecialchars($initials); ?></div>
+                    <?php endif; ?>
+                </div>
                 <h1><?php echo htmlspecialchars($user['First_Name']); ?> 👋</h1>
                 <p><?php echo htmlspecialchars($user['Email']); ?></p>
+
+                <form method="POST" action="profile_dual.php" enctype="multipart/form-data" class="profile-edit-form">
+                    <label for="profile_photo" class="btn btn-secondary btn-upload-photo">
+                        <i class="fas fa-camera"></i> Change Photo
+                    </label>
+                    <input
+                        type="file"
+                        id="profile_photo"
+                        name="profile_photo"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        class="file-input-hidden"
+                    >
+
+                    <label for="profile_bio" class="bio-label">Biography</label>
+                    <textarea
+                        id="profile_bio"
+                        name="profile_bio"
+                        maxlength="500"
+                        placeholder="Tell others a little about yourself..."
+                        class="bio-textarea"
+                    ><?php echo htmlspecialchars($user['Profile_Bio'] ?? ''); ?></textarea>
+
+                    <button type="submit" name="update_profile" value="1" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Save Profile
+                    </button>
+                </form>
+
                 <div class="profile-actions">
                     <a href="inventory_page.php" class="btn btn-primary">
                         <i class="fas fa-dumbbell"></i> Browse Classes
@@ -241,10 +398,16 @@ $conn->close();
             const messages = {
                 'dropped': { text: '✓ Class dropped successfully', type: 'success' },
                 'added': { text: '✓ Class added successfully', type: 'success' },
+                'profile_updated': { text: '✓ Profile updated successfully', type: 'success' },
                 'duplicate': { text: '⚠ You are already registered for this class', type: 'warning' },
+                'profile_too_long': { text: '⚠ Bio must be 500 characters or less', type: 'warning' },
+                'profile_too_large': { text: '⚠ Photo must be 2MB or smaller', type: 'warning' },
+                'profile_bad_type': { text: '⚠ Use JPG, PNG, WEBP, or GIF for profile photo', type: 'warning' },
                 'full': { text: '✗ Sorry, this class is full', type: 'error' },
                 'conflict': { text: '✗ This class conflicts with another reservation', type: 'error' },
                 'past': { text: '✗ Cannot register for a past class', type: 'error' },
+                'profile_upload_error': { text: '✗ Failed to upload profile photo', type: 'error' },
+                'profile_error': { text: '✗ Failed to update profile', type: 'error' },
                 'error': { text: '✗ An error occurred', type: 'error' }
             };
             
@@ -265,7 +428,22 @@ $conn->close();
         }
         
         // Show banner on page load/DOM ready
-        document.addEventListener('DOMContentLoaded', showStatusBanner);
+        document.addEventListener('DOMContentLoaded', () => {
+            showStatusBanner();
+
+            const fileInput = document.getElementById('profile_photo');
+            const fileLabel = document.querySelector('.btn-upload-photo');
+
+            if (fileInput && fileLabel) {
+                fileInput.addEventListener('change', () => {
+                    if (fileInput.files && fileInput.files.length > 0) {
+                        fileLabel.innerHTML = `<i class="fas fa-camera"></i> ${fileInput.files[0].name}`;
+                    } else {
+                        fileLabel.innerHTML = '<i class="fas fa-camera"></i> Change Photo';
+                    }
+                });
+            }
+        });
     </script>
 </body>
 </html>
