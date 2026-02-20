@@ -119,7 +119,7 @@ async function loadReservations() {
                 reservedContainer.innerHTML += createClassItemMarkup(item);
             });
             reservedContainer.innerHTML += `
-                <a href="view_all_reservations.html" class="btn btn-primary view-all-link">
+                <a href="auth.php" class="btn btn-primary view-all-link">
                     <i class="fas fa-eye"></i> View All My Reservations
                 </a>`;
         }
