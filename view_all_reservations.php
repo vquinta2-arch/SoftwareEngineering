@@ -1,4 +1,7 @@
 <?php
+
+include 'auth.php';
+require_user_ids([1000]); // allow only these user IDs
 session_start();
 
 ini_set('display_errors', 1);

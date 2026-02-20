@@ -50,6 +50,8 @@ if ($result->num_rows === 1) {
     // Verify password hash
     if (password_verify($password, $user['User_Password'])) {
         $_SESSION['user_id'] = $user['UserID'];
+        session_regenerate_id(true);
+        $_SESSION['user_id'] = (int)$user['UserID'];    // primary place to store user id
         $_SESSION['email'] = $user['Email'];
 
         // Redirect to profile page after successful login
