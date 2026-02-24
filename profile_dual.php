@@ -347,9 +347,14 @@ $conn->close();
                     <a href="inventory_page.php" class="btn btn-primary">
                         <i class="fas fa-dumbbell"></i> Browse Classes
                     </a>
-                    <a href="view_all_reservations.html" class="btn btn-primary">
+                    <a href="view_all_reservations.php" class="btn btn-primary">
                         <i class="fas fa-list"></i> All Reservations
                     </a>
+                    <form method="POST" action="logout.php" style="display:inline;margin-left:8px;">
+                        <button type="submit" class="btn btn-secondary">
+                            <i class="fas fa-sign-out-alt"></i> Log Out
+                        </button>
+                    </form>
                 </div>
             </div>
 
