@@ -2,7 +2,7 @@
 session_start();
 
 include 'auth.php';
-require_user_ids([1000]); // allow only these user IDs
+require_user_ids([1005]); // allow only these user IDs
 
 
 ini_set('display_errors', 1);
