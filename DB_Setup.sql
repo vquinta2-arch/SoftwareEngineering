@@ -9,7 +9,8 @@ CREATE TABLE Users(
     Date_of_Birth DATE,
     Phone_Number NVARCHAR(12),
     Email VARCHAR(100) NOT NULL UNIQUE,
-    User_Password NVARCHAR(100) NOT NULL
+    User_Password NVARCHAR(100) NOT NULL,
+    Registration_Date DATE DEFAULT (current_date())
 );
 
 ALTER TABLE Users AUTO_INCREMENT = 1000;
@@ -86,9 +87,9 @@ CREATE TABLE Classes(
 	Title NVARCHAR(50) NOT NULL,
 	Description NVARCHAR(150) NOT NULL,
     CONSTRAINT FK_Classes_InstructID FOREIGN KEY (InstructID) REFERENCES Instructors(InstructID),
-	CONSTRAINT FK_Classes_InstructID FOREIGN KEY (FacilityID) REFERENCES Facilities(FacilityID),
-	CONSTRAINT FK_Classes_InstructID FOREIGN KEY (FacilityRoomID) REFERENCES FacilityRooms(FacilityRoomID),
-	PRIMARY KEY (ClassID, FacilityID)
+	CONSTRAINT FK_Classes_FacilityID FOREIGN KEY (FacilityID) REFERENCES Facilities(FacilityID),
+	CONSTRAINT FK_Classes_FacilityRoomID FOREIGN KEY (FacilityRoomID) REFERENCES FacilityRooms(FacilityRoomID),
+	PRIMARY KEY (ClassID, FacilityID, FacilityRoomID)
 );
 
 ALTER TABLE Classes AUTO_INCREMENT = 1000;
