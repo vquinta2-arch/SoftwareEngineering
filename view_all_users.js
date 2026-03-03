@@ -1,0 +1,66 @@
+document.addEventListener('DOMContentLoaded', () => {
+    loadReservations();
+
+    // Live search logic
+    document.getElementById('userSearch').addEventListener('keyup', function() {
+        const filter = this.value.toLowerCase();
+        const rows = document.querySelectorAll('#userTableBody tr');
+        rows.forEach(row => {
+            row.style.display = row.innerText.toLowerCase().includes(filter) ? "" : "none";
+        });
+    });
+});
+
+function loadReservations() {
+    fetch('view_all_users.php?action=fetch')
+        .then(response => response.json())
+        .then(data => {
+            const tbody = document.getElementById('userTableBody');
+            
+            if (!data || data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px;">No users found.</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = '';
+            data.forEach(res => {
+                // --- DATE & TIME FORMATTING LOGIC ---
+                
+                // Construct Date objects using the same date for both to normalize time comparison
+                const startObj = new Date(`${res.Class_Date}T${res.Class_Start_Time}`);
+                const endObj = new Date(`${res.Class_Date}T${res.Class_End_Time}`);
+
+                // Format Date: Mon, Feb 9, 2026
+                const formattedDate = startObj.toLocaleDateString('en-US', { 
+                    weekday: 'short', 
+                    month: 'short', 
+                    day: 'numeric', 
+                    year: 'numeric' 
+                });
+
+                // Format Start Time: 08:30 PM
+                const formattedStartTime = startObj.toLocaleTimeString('en-US', { 
+                    hour: '2-digit', 
+                    minute: '2-digit',
+                    hour12: true 
+                });
+
+                // Format End Time: 09:30 PM
+                const formattedEndTime = endObj.toLocaleTimeString('en-US', { 
+                    hour: '2-digit', 
+                    minute: '2-digit',
+                    hour12: true 
+                });
+
+                // --- TABLE ROW INJECTION ---
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="font-family: monospace; color: #a78bfa;">#${res.UserID}</td>
+                        <td><strong>${res.First_Name} ${res.Last_Name}</strong></td>
+                        <td>${res.Email}</td>
+                        <td>${res.total_reservations}</td>
+                    </tr>`;
+            });
+        });
+}
+
