@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
-    loadReservations();
+    loadUsers();
 
     // Live search logic
     document.getElementById('userSearch').addEventListener('keyup', function() {
@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-function loadReservations() {
+function loadUsers() {
     fetch('view_all_users.php?action=fetch')
         .then(response => response.json())
         .then(data => {
