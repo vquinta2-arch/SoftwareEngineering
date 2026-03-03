@@ -3,7 +3,7 @@ session_start();
 
 function require_login() {
     if (empty($_SESSION['user_id'])) {
-        header('Location: registration.html'); // or login page
+        header('Location: login.html'); // or login page
         exit;
     }
 }
@@ -15,6 +15,7 @@ function require_user_ids(array $allowed_ids) {
         echo 'Forbidden';
         exit;
     }
+
 }
 
 // // Check that the logged-in user owns a resource (uses PDO)

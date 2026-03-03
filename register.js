@@ -1,3 +1,32 @@
+// Toggle password visibility
+document.getElementById("togglePassword").addEventListener("click", function (e) {
+  e.preventDefault();
+  const passwordInput = document.getElementById("password");
+  const toggleBtn = document.getElementById("togglePassword");
+  
+  if (passwordInput.type === "password") {
+    passwordInput.type = "text";
+    toggleBtn.textContent = "😨";
+  } else {
+    passwordInput.type = "password";
+    toggleBtn.textContent = "👁️";
+  }
+});
+
+// Toggle confirm password visibility
+document.getElementById("toggleConfirmPassword").addEventListener("click", function (e) {
+  e.preventDefault();
+  const confirmPasswordInput = document.getElementById("confirm_password");
+  const toggleBtn = document.getElementById("toggleConfirmPassword");
+  
+  if (confirmPasswordInput.type === "password") {
+    confirmPasswordInput.type = "text";
+    toggleBtn.textContent = "😨";
+  } else {
+    confirmPasswordInput.type = "password";
+    toggleBtn.textContent = "👁️";
+  }
+});
 
 document.getElementById("registerForm").addEventListener("submit", function (e) {
   const email = document.getElementById("email").value.trim();

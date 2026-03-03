@@ -31,7 +31,13 @@ $requiredProfileColumns = [
 ];
 
 foreach ($requiredProfileColumns as $columnName => $definition) {
-    $checkColumnStmt = $conn->prepare("SHOW COLUMNS FROM Users LIKE ?");
+    $checkColumnStmt = $conn->prepare(
+        "SELECT COLUMN_NAME
+         FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = 'Users'
+           AND COLUMN_NAME = ?"
+    );
     $checkColumnStmt->bind_param("s", $columnName);
     $checkColumnStmt->execute();
     $checkColumnResult = $checkColumnStmt->get_result();
@@ -49,8 +55,9 @@ foreach ($requiredProfileColumns as $columnName => $definition) {
 // Handle profile update (bio + optional photo upload)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     $bio = trim($_POST['profile_bio'] ?? '');
+    $bioLength = function_exists('mb_strlen') ? mb_strlen($bio, 'UTF-8') : strlen($bio);
 
-    if (mb_strlen($bio) > 500) {
+    if ($bioLength > 500) {
         header('Location: profile_dual.php?status=profile_too_long');
         exit;
     }
@@ -65,8 +72,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     $newPhotoPath = null;
 
     if (isset($_FILES['profile_photo']) && $_FILES['profile_photo']['error'] !== UPLOAD_ERR_NO_FILE) {
-        if ($_FILES['profile_photo']['error'] !== UPLOAD_ERR_OK) {
-            header('Location: profile_dual.php?status=profile_upload_error');
+        $uploadError = $_FILES['profile_photo']['error'];
+        if ($uploadError !== UPLOAD_ERR_OK) {
+            switch ($uploadError) {
+                case UPLOAD_ERR_INI_SIZE:
+                case UPLOAD_ERR_FORM_SIZE:
+                    header('Location: profile_dual.php?status=profile_too_large');
+                    break;
+                case UPLOAD_ERR_PARTIAL:
+                    header('Location: profile_dual.php?status=profile_upload_partial');
+                    break;
+                case UPLOAD_ERR_NO_TMP_DIR:
+                    header('Location: profile_dual.php?status=profile_server_tmp');
+                    break;
+                case UPLOAD_ERR_CANT_WRITE:
+                    header('Location: profile_dual.php?status=profile_server_write');
+                    break;
+                case UPLOAD_ERR_EXTENSION:
+                    header('Location: profile_dual.php?status=profile_server_blocked');
+                    break;
+                default:
+                    error_log('Profile upload failed with unknown PHP upload error code: ' . $uploadError);
+                    header('Location: profile_dual.php?status=profile_upload_unknown_code');
+                    break;
+            }
+            exit;
+        }
+
+        if (!is_uploaded_file($_FILES['profile_photo']['tmp_name'])) {
+            error_log('Profile upload failed: tmp file is not recognized as uploaded. tmp_name=' . ($_FILES['profile_photo']['tmp_name'] ?? 'null'));
+            header('Location: profile_dual.php?status=profile_upload_not_received');
             exit;
         }
 
@@ -75,8 +110,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
             exit;
         }
 
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mimeType = $finfo->file($_FILES['profile_photo']['tmp_name']);
+        $mimeType = '';
+        if (function_exists('finfo_open')) {
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            $mimeType = $finfo->file($_FILES['profile_photo']['tmp_name']) ?: '';
+        } elseif (function_exists('mime_content_type')) {
+            $mimeType = mime_content_type($_FILES['profile_photo']['tmp_name']) ?: '';
+        } else {
+            $imageInfo = @getimagesize($_FILES['profile_photo']['tmp_name']);
+            $mimeType = is_array($imageInfo) && isset($imageInfo['mime']) ? $imageInfo['mime'] : '';
+        }
+
         $allowedTypes = [
             'image/jpeg' => 'jpg',
             'image/png' => 'png',
@@ -92,8 +136,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
         $uploadDirAbsolute = __DIR__ . '/uploads/profile_photos';
         $uploadDirRelative = 'uploads/profile_photos';
 
-        if (!is_dir($uploadDirAbsolute) && !mkdir($uploadDirAbsolute, 0755, true)) {
-            header('Location: profile_dual.php?status=profile_upload_error');
+        if (!is_dir($uploadDirAbsolute) && !mkdir($uploadDirAbsolute, 0775, true)) {
+            error_log('Profile upload failed: could not create upload dir ' . $uploadDirAbsolute);
+            header('Location: profile_dual.php?status=profile_upload_dir_create_failed');
+            exit;
+        }
+
+        if (!is_writable($uploadDirAbsolute)) {
+            @chmod($uploadDirAbsolute, 0775);
+        }
+
+        if (!is_writable($uploadDirAbsolute)) {
+            header('Location: profile_dual.php?status=profile_upload_permission');
             exit;
         }
 
@@ -101,7 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
         $absoluteTargetFile = $uploadDirAbsolute . '/' . $newFileName;
 
         if (!move_uploaded_file($_FILES['profile_photo']['tmp_name'], $absoluteTargetFile)) {
-            header('Location: profile_dual.php?status=profile_upload_error');
+            header('Location: profile_dual.php?status=profile_upload_move_failed');
             exit;
         }
 
@@ -240,7 +294,7 @@ $conn->close();
     <title>Dashboard - FitAustin</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="profile_dual.css">
+    <link rel="stylesheet" href="profile_dual.css?v=<?php echo file_exists(__DIR__ . '/profile_dual.css') ? filemtime(__DIR__ . '/profile_dual.css') : time(); ?>">
 </head>
 <body>
     <!-- Status Banner - Shows success/error messages for actions (added/dropped/error) -->
@@ -271,7 +325,9 @@ $conn->close();
                         name="profile_photo"
                         accept="image/jpeg,image/png,image/webp,image/gif"
                         class="file-input-hidden"
+                        hidden
                     >
+                    <span class="photo-file-name" id="photoFileName">No file selected</span>
 
                     <label for="profile_bio" class="bio-label">Biography</label>
                     <textarea
@@ -282,7 +338,7 @@ $conn->close();
                         class="bio-textarea"
                     ><?php echo htmlspecialchars($user['Profile_Bio'] ?? ''); ?></textarea>
 
-                    <button type="submit" name="update_profile" value="1" class="btn btn-primary">
+                    <button type="submit" name="update_profile" value="1" class="btn btn-primary profile-save-btn">
                         <i class="fas fa-save"></i> Save Profile
                     </button>
                 </form>
@@ -291,9 +347,14 @@ $conn->close();
                     <a href="inventory_page.php" class="btn btn-primary">
                         <i class="fas fa-dumbbell"></i> Browse Classes
                     </a>
-                    <a href="view_all_reservations.html" class="btn btn-primary">
+                    <a href="view_all_reservations.php" class="btn btn-primary">
                         <i class="fas fa-list"></i> All Reservations
                     </a>
+                    <form method="POST" action="logout.php" style="display:inline;margin-left:8px;">
+                        <button type="submit" class="btn btn-secondary">
+                            <i class="fas fa-sign-out-alt"></i> Log Out
+                        </button>
+                    </form>
                 </div>
             </div>
 
@@ -403,6 +464,15 @@ $conn->close();
                 'profile_too_long': { text: '⚠ Bio must be 500 characters or less', type: 'warning' },
                 'profile_too_large': { text: '⚠ Photo must be 2MB or smaller', type: 'warning' },
                 'profile_bad_type': { text: '⚠ Use JPG, PNG, WEBP, or GIF for profile photo', type: 'warning' },
+                'profile_upload_partial': { text: '✗ Upload was interrupted. Please try again.', type: 'error' },
+                'profile_server_tmp': { text: '✗ Server temp folder is missing for uploads', type: 'error' },
+                'profile_server_write': { text: '✗ Server could not write uploaded file', type: 'error' },
+                'profile_server_blocked': { text: '✗ Upload blocked by server extension settings', type: 'error' },
+                'profile_upload_unknown_code': { text: '✗ Server returned unknown upload error code', type: 'error' },
+                'profile_upload_not_received': { text: '✗ Server did not receive uploaded file correctly', type: 'error' },
+                'profile_upload_dir_create_failed': { text: '✗ Server cannot create upload folder', type: 'error' },
+                'profile_upload_permission': { text: '✗ Upload folder permission denied on server', type: 'error' },
+                'profile_upload_move_failed': { text: '✗ Server failed to move uploaded photo', type: 'error' },
                 'full': { text: '✗ Sorry, this class is full', type: 'error' },
                 'conflict': { text: '✗ This class conflicts with another reservation', type: 'error' },
                 'past': { text: '✗ Cannot register for a past class', type: 'error' },
@@ -433,13 +503,20 @@ $conn->close();
 
             const fileInput = document.getElementById('profile_photo');
             const fileLabel = document.querySelector('.btn-upload-photo');
+            const fileNameText = document.getElementById('photoFileName');
 
             if (fileInput && fileLabel) {
                 fileInput.addEventListener('change', () => {
                     if (fileInput.files && fileInput.files.length > 0) {
                         fileLabel.innerHTML = `<i class="fas fa-camera"></i> ${fileInput.files[0].name}`;
+                        if (fileNameText) {
+                            fileNameText.textContent = fileInput.files[0].name;
+                        }
                     } else {
                         fileLabel.innerHTML = '<i class="fas fa-camera"></i> Change Photo';
+                        if (fileNameText) {
+                            fileNameText.textContent = 'No file selected';
+                        }
                     }
                 });
             }
