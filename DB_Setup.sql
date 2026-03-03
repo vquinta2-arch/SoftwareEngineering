@@ -133,5 +133,6 @@ CREATE TABLE Reservation_History(
     Class_Title NVARCHAR(50) NOT NULL,
     Class_Desc NVARCHAR(150) NOT NULL,
     Capacity INT NOT NULL,
+	Room_Name NVARCHAR(50) NOT NULL,
     CONSTRAINT FK_Reservation_History_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID)
 );

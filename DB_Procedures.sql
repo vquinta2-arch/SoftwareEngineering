@@ -4,6 +4,7 @@ DROP PROCEDURE IF EXISTS RegisterForClass;
 DROP PROCEDURE IF EXISTS SearchForClass;
 DROP PROCEDURE IF EXISTS CreateNewClass;
 DROP TRIGGER IF EXISTS AfterUserInsert;
+DROP PROCEDURE IF EXISTS ArchiveOldReservations;
 
 DELIMITER $$
 
@@ -219,4 +220,64 @@ BEGIN
 	ORDER BY target.Class_Date, target.Class_Start_Time;
 END $$
 
+-- Enable Event Scheduler
+SET GLOBAL event_scheduler = ON;
+
+CREATE PROCEDURE ArchiveOldReservations()
+BEGIN
+    START TRANSACTION;
+    
+    -- 1. Move past reservations to Reservation_History
+    -- Joins with Users (via Instructors), Facilities, and FacilityRooms for de-normalization
+    INSERT INTO Reservation_History (
+        UserID, 
+        Instructor_FName, 
+        Instructor_LName, 
+        Facility_Name, 
+        Facility_Addr, 
+        Class_Date, 
+        Class_Start_Time, 
+        Class_End_Time, 
+        Class_Title, 
+        Class_Desc, 
+        Capacity,
+        Room_Name
+    )
+    SELECT 
+        r.UserID, 
+        u_inst.First_Name, 
+        u_inst.Last_Name, 
+        f.Facility_Name, 
+        f.Address, 
+        c.Class_Date, 
+        c.Class_Start_Time, 
+        c.Class_End_Time, 
+        c.Title, 
+        c.Description, 
+        c.Capacity,
+        fr.Room_Name
+    FROM Reservations r
+    JOIN Classes c ON r.ClassID = c.ClassID
+    JOIN Instructors i ON c.InstructID = i.InstructID
+    JOIN Users u_inst ON i.UserID = u_inst.UserID
+    JOIN Facilities f ON c.FacilityID = f.FacilityID
+    JOIN FacilityRooms fr ON c.FacilityRoomID = fr.FacilityRoomID AND c.FacilityID = fr.FacilityID
+    WHERE c.Class_Date < CURDATE();
+
+    -- 2. Delete the archived records from active Reservations
+    DELETE r FROM Reservations r
+    JOIN Classes c ON r.ClassID = c.ClassID
+    WHERE c.Class_Date < CURDATE();
+    
+    COMMIT;
+END$$
+
 DELIMITER ;
+
+-- Create a daily event to automate archival at 12:01 AM every day
+DROP EVENT IF EXISTS DailyReservationArchive;
+CREATE EVENT DailyReservationArchive
+ON SCHEDULE EVERY 1 DAY
+STARTS (TIMESTAMP(CURRENT_DATE) + INTERVAL 1 DAY + INTERVAL 1 MINUTE)
+DO
+    CALL ArchiveOldReservations();
