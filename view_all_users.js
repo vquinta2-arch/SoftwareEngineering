@@ -16,51 +16,30 @@ function loadUsers() {
         .then(response => response.json())
         .then(data => {
             const tbody = document.getElementById('userTableBody');
-            
+
+            // if the PHP script returned nothing or an empty array
             if (!data || data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px;">No users found.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:40px;">No users found.</td></tr>';
                 return;
             }
-            
+
             tbody.innerHTML = '';
-            data.forEach(res => {
-                // --- DATE & TIME FORMATTING LOGIC ---
-                
-                // Construct Date objects using the same date for both to normalize time comparison
-                const startObj = new Date(`${res.Class_Date}T${res.Class_Start_Time}`);
-                const endObj = new Date(`${res.Class_Date}T${res.Class_End_Time}`);
-
-                // Format Date: Mon, Feb 9, 2026
-                const formattedDate = startObj.toLocaleDateString('en-US', { 
-                    weekday: 'short', 
-                    month: 'short', 
-                    day: 'numeric', 
-                    year: 'numeric' 
-                });
-
-                // Format Start Time: 08:30 PM
-                const formattedStartTime = startObj.toLocaleTimeString('en-US', { 
-                    hour: '2-digit', 
-                    minute: '2-digit',
-                    hour12: true 
-                });
-
-                // Format End Time: 09:30 PM
-                const formattedEndTime = endObj.toLocaleTimeString('en-US', { 
-                    hour: '2-digit', 
-                    minute: '2-digit',
-                    hour12: true 
-                });
-
-                // --- TABLE ROW INJECTION ---
+            data.forEach(user => {
                 tbody.innerHTML += `
                     <tr>
-                        <td style="font-family: monospace; color: #a78bfa;">#${res.UserID}</td>
-                        <td><strong>${res.First_Name} ${res.Last_Name}</strong></td>
-                        <td>${res.Email}</td>
-                        <td>${res.total_reservations}</td>
+                        <td style="font-family: monospace; color: #a78bfa;">#${user.UserID}</td>
+                        <td>${user.First_Name}</td>
+                        <td>${user.Last_Name}</td>
+                        <td>${user.Email}</td>
+                        <td>–</td> <!-- placeholder for days since registration if needed -->
+                        <td>${user.total_reservations}</td>
+                        <td>–</td> <!-- placeholder for past reservations -->
+                        <td>–</td> <!-- placeholder for upcoming reservations -->
                     </tr>`;
             });
+        })
+        .catch(err => {
+            console.error('fetch error', err);
         });
 }
 
