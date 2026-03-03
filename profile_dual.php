@@ -105,10 +105,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
             exit;
         }
 
-        if ($_FILES['profile_photo']['size'] > 2 * 1024 * 1024) {
-            header('Location: profile_dual.php?status=profile_too_large');
-            exit;
-        }
+        // configurable maximum file size (bytes).
+    // You can change this value or pull from config/env if you need a larger limit.
+    $maxUploadSize = 5 * 1024 * 1024; // 5MB default
+    if ($_FILES['profile_photo']['size'] > $maxUploadSize) {
+        // inform user of the limit in message? we use a generic status for now
+        header('Location: profile_dual.php?status=profile_too_large');
+        exit;
+    }
 
         $mimeType = '';
         if (function_exists('finfo_open')) {
@@ -138,6 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
 
         if (!is_dir($uploadDirAbsolute) && !mkdir($uploadDirAbsolute, 0775, true)) {
             error_log('Profile upload failed: could not create upload dir ' . $uploadDirAbsolute);
+            // remind user to create/CHMOD the directory manually if PHP can't.
             header('Location: profile_dual.php?status=profile_upload_dir_create_failed');
             exit;
         }
@@ -457,7 +462,7 @@ $conn->close();
                 'profile_updated': { text: '✓ Profile updated successfully', type: 'success' },
                 'duplicate': { text: '⚠ You are already registered for this class', type: 'warning' },
                 'profile_too_long': { text: '⚠ Bio must be 500 characters or less', type: 'warning' },
-                'profile_too_large': { text: '⚠ Photo must be 2MB or smaller', type: 'warning' },
+                'profile_too_large': { text: '⚠ Photo must be less than the configured limit (default 5MB)', type: 'warning' },
                 'profile_bad_type': { text: '⚠ Use JPG, PNG, WEBP, or GIF for profile photo', type: 'warning' },
                 'profile_upload_partial': { text: '✗ Upload was interrupted. Please try again.', type: 'error' },
                 'profile_server_tmp': { text: '✗ Server temp folder is missing for uploads', type: 'error' },
@@ -465,7 +470,7 @@ $conn->close();
                 'profile_server_blocked': { text: '✗ Upload blocked by server extension settings', type: 'error' },
                 'profile_upload_unknown_code': { text: '✗ Server returned unknown upload error code', type: 'error' },
                 'profile_upload_not_received': { text: '✗ Server did not receive uploaded file correctly', type: 'error' },
-                'profile_upload_dir_create_failed': { text: '✗ Server cannot create upload folder', type: 'error' },
+                'profile_upload_dir_create_failed': { text: '✗ Server cannot create upload folder. Ensure uploads/profile_photos exists and is writable (chmod 775)', type: 'error' }, //getting error creating upload directory
                 'profile_upload_permission': { text: '✗ Upload folder permission denied on server', type: 'error' },
                 'profile_upload_move_failed': { text: '✗ Server failed to move uploaded photo', type: 'error' },
                 'full': { text: '✗ Sorry, this class is full', type: 'error' },
