@@ -30,11 +30,26 @@ if ($conn->connect_error) {
 if (isset($_GET['action']) && $_GET['action'] === 'fetch') {
     
     // Combine Date and Time into a single DATETIME for a precise comparison against NOW()
-    $query = "SELECT r.UserID, u.First_Name, u.Last_Name, COUNT(r.UserID) AS total_reservations, u.Email
+    // also compute days since the user registered, plus past/upcoming counts
+    $query = "SELECT u.UserID,
+                       u.First_Name,
+                       u.Last_Name,
+                       u.Email,
+                       DATEDIFF(CURDATE(), u.Registration_Date) AS days_registered,
+                       COUNT(r.UserID) AS total_reservations,
+                       -- past: class date before now (or same day but start time earlier)
+                       SUM(CASE WHEN c.Class_Date < CURDATE()
+                                 OR (c.Class_Date = CURDATE() AND c.Class_Start_Time < CURTIME())
+                                THEN 1 ELSE 0 END) AS past_reservations,
+                       SUM(CASE WHEN c.Class_Date > CURDATE()
+                                 OR (c.Class_Date = CURDATE() AND c.Class_Start_Time >= CURTIME())
+                                THEN 1 ELSE 0 END) AS upcoming_reservations
         FROM Users u
         LEFT JOIN Reservations r
            ON r.UserID = u.UserID
-        GROUP BY u.UserID, u.First_Name, u.Last_Name
+        LEFT JOIN Classes c
+           ON r.ClassID = c.ClassID
+        GROUP BY u.UserID, u.First_Name, u.Last_Name, u.Email, u.Registration_Date
         ORDER BY total_reservations DESC";  
 
     $result = $conn->query($query);
