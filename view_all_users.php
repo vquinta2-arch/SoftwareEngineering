@@ -26,8 +26,6 @@ if ($conn->connect_error) {
     die("❌ DB Connection failed: " . $conn->connect_error);
 }
 
-
-
 // Handle FETCH
 if (isset($_GET['action']) && $_GET['action'] === 'fetch') {
     
@@ -37,7 +35,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'fetch') {
         LEFT JOIN Reservations r
            ON r.UserID = u.UserID
         GROUP BY u.UserID, u.First_Name, u.Last_Name
-        ORDER BY total_reservations DESC";  -- optional ordering
+        ORDER BY total_reservations DESC";  
 
     $result = $conn->query($query);
     
