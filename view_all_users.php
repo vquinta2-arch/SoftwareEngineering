@@ -37,7 +37,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'fetch') {
         LEFT JOIN Reservations r
            ON r.UserID = u.UserID
         GROUP BY u.UserID, u.First_Name, u.Last_Name
-        ORDER BY total_reservations DESC;  -- optional ordering
+        ORDER BY total_reservations DESC";  -- optional ordering
 
     $result = $conn->query($query);
     
@@ -52,3 +52,56 @@ if (isset($_GET['action']) && $_GET['action'] === 'fetch') {
     echo json_encode($users);
     exit;
 }
+
+
+# Close connection
+$conn->close();
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View All Users - FitAustin</title>
+    <link rel="stylesheet" href="view_all_users.css">
+</head>
+<body>
+    <div class="gradient-bg"></div>
+
+    <header>
+        <a href="home_page.html" class="logo">FitAustin</a>
+        <nav>
+            <button class="back-btn" onclick="window.location.href='profile_dual.php'">← Back </button>
+        </nav>
+    </header>
+
+    <div class="container">
+        <h1>All Current Users</h1>
+        
+        <input type="text" id="userSearch" class="search-box" placeholder="Filter by email or user name...">
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>UserID</th>
+                        <th>First Name</th>
+                        <th>Last Name</th>
+                        <th>Email</th>
+                        <th>Days since registration</th>
+                        <th>Total number of reservations</th>
+                        <th>Past Reservations</th>
+                        <th>Upcoming Reservations</th>
+                    </tr>
+                </thead>
+                <tbody id="userTableBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="view_all_users.js"></script>
+</body>
+</html>
+
