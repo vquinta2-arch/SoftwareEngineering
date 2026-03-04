@@ -26,18 +26,22 @@ if ($conn->connect_error) {
     die("❌ DB Connection failed: " . $conn->connect_error);
 }
 
-
-
 // Handle FETCH
 if (isset($_GET['action']) && $_GET['action'] === 'fetch') {
     
     // Combine Date and Time into a single DATETIME for a precise comparison against NOW()
-    $query = "SELECT r.UserID, u.First_Name, u.Last_Name, COUNT(r.UserID) AS total_reservations, u.Email
+    // also compute days since the user registered
+    $query = "SELECT r.UserID,
+                       u.First_Name,
+                       u.Last_Name,
+                       u.Email,
+                       DATEDIFF(CURDATE(), u.Registration_Date) AS days_registered,
+                       COUNT(r.UserID) AS total_reservations
         FROM Users u
         LEFT JOIN Reservations r
            ON r.UserID = u.UserID
-        GROUP BY u.UserID, u.First_Name, u.Last_Name
-        ORDER BY total_reservations DESC";  -- optional ordering
+        GROUP BY u.UserID, u.First_Name, u.Last_Name, u.Email, u.Registration_Date
+        ORDER BY total_reservations DESC";  
 
     $result = $conn->query($query);
     
