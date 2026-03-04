@@ -33,8 +33,8 @@ function loadUsers() {
                         <td>${user.Email}</td>
                         <td>${user.days_registered}</td>
                         <td>${user.total_reservations}</td>
-                        <td>–</td> <!-- placeholder for past reservations -->
-                        <td>–</td> <!-- placeholder for upcoming reservations -->
+                        <td>${user.past_reservations}</td>
+                        <td>${user.upcoming_reservations}</td>
                     </tr>`;
             });
         })
