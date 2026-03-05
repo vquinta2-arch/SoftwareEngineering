@@ -12,7 +12,7 @@ function require_user_ids(array $allowed_ids) {
     require_login();
     if (!in_array((int)$_SESSION['user_id'], $allowed_ids, true)) {
         http_response_code(403);
-        echo 'Forbidden';
+        echo 'Admin Privileges Required';
         exit;
     }
 
