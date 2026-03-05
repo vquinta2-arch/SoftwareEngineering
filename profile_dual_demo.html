@@ -90,19 +90,41 @@
             <div class="panel-section">
                 <div class="section-header">
                     <i class="fas fa-calendar-check"></i>
-                    <h2>Your Next Classes</h2>
+                    <h2>Today's Classes</h2>
                 </div>
                 <div class="upcoming-list">
                     <div class="upcoming-item">
                         <h3>Power Yoga</h3>
                         <p><i class="fas fa-building"></i> Downtown Studio</p>
                         <p><i class="far fa-calendar"></i> Feb 14, 2026 at 9:00 AM - 10:00 AM</p>
-                        <!-- Drop Class button with form submission to manage_class.php -->
-                        <!-- Sends: action=drop, classId (instead of className/classDate/facility for simpler handling) -->
                         <div class="item-actions">
                             <form method="POST" action="manage_class.php" style="display: inline;">
                                 <input type="hidden" name="action" value="drop">
                                 <input type="hidden" name="classId" value="101">
+                                <button type="submit" class="btn-action btn-drop">
+                                    <i class="fas fa-times"></i> Drop Class
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upcoming Classes -->
+            <div class="panel-section">
+                <div class="section-header">
+                    <i class="fas fa-calendar-check"></i>
+                    <h2>Upcoming Classes</h2>
+                </div>
+                <div class="upcoming-list">
+                    <div class="upcoming-item">
+                        <h3>HIIT Training</h3>
+                        <p><i class="fas fa-building"></i> South Congress Gym</p>
+                        <p><i class="far fa-calendar"></i> Feb 15, 2026 at 5:30 PM - 6:30 PM</p>
+                        <div class="item-actions">
+                            <form method="POST" action="manage_class.php" style="display: inline;">
+                                <input type="hidden" name="action" value="drop">
+                                <input type="hidden" name="classId" value="102">
                                 <button type="submit" class="btn-action btn-drop">
                                     <i class="fas fa-times"></i> Drop Class
                                 </button>
