@@ -449,7 +449,7 @@ $conn->close();
                     </div>
                 <?php else: ?>
                     <div class="no-data">
-                        <p>No upcoming classes. <a href="inventory_page.html">Browse classes to get started!</a></p>
+                        <p>No upcoming classes. <a href="inventory_page.php">Browse classes to get started!</a></p>
                     </div>
                 <?php endif; ?>
             </div>
