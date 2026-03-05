@@ -219,14 +219,15 @@ if (!empty($user['Profile_Photo_Path'])) {
 }
 
 // Get all upcoming/future classes; we'll split into today vs later
-$upcomingStmt = $conn->prepare("\
-    SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
-    FROM Reservations r
-    INNER JOIN Classes c ON r.ClassID = c.ClassID
-    INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
-    WHERE r.UserID = ? AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
-    ORDER BY c.Class_Date, c.Class_Start_Time
-");
+$upcomingStmt = $conn->prepare(
+    "SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
+     FROM Reservations r
+     INNER JOIN Classes c ON r.ClassID = c.ClassID
+     INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
+     WHERE r.UserID = ? AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+     ORDER BY c.Class_Date, c.Class_Start_Time
+    "
+);
 $upcomingStmt->bind_param("i", $userId);
 $upcomingStmt->execute();
 $upcomingResult = $upcomingStmt->get_result();
@@ -367,7 +368,7 @@ $conn->close();
                 <div class="stat">
                     <div class="stat-icon"><i class="fas fa-calendar-check"></i></div>
                     <div class="stat-info">
-                        <h3><?php echo count($upcomingClasses); ?></h3>
+                        <h3><?php echo count($todayClasses) + count($futureClasses); ?></h3>
                         <p>Upcoming Classes</p>
                     </div>
                 </div>
