@@ -38,17 +38,17 @@ if (isset($_GET['action']) && $_GET['action'] === 'fetch') {
                        DATEDIFF(CURDATE(), u.Registration_Date) AS days_registered,
                        COUNT(r.UserID) AS total_reservations,
                        -- past: class date before now (or same day but start time earlier)
-                       SUM(CASE WHEN c.Class_Date < CURDATE()
-                                 OR (c.Class_Date = CURDATE() AND c.Class_Start_Time < CURTIME())
+                       SUM(CASE WHEN h.Class_Date < CURDATE()
+                                 OR (h.Class_Date = CURDATE() AND h.Class_Start_Time < CURTIME())
                                 THEN 1 ELSE 0 END) AS past_reservations,
-                       SUM(CASE WHEN c.Class_Date > CURDATE()
-                                 OR (c.Class_Date = CURDATE() AND c.Class_Start_Time >= CURTIME())
+                       SUM(CASE WHEN h.Class_Date > CURDATE()
+                                 OR (h.Class_Date = CURDATE() AND h.Class_Start_Time >= CURTIME())
                                 THEN 1 ELSE 0 END) AS upcoming_reservations
         FROM Users u
         LEFT JOIN Reservations r
            ON r.UserID = u.UserID
-        LEFT JOIN Classes c
-           ON r.ClassID = c.ClassID
+        LEFT JOIN Reservation_History h
+           ON r.UserID = h.UserID
         GROUP BY u.UserID, u.First_Name, u.Last_Name, u.Email, u.Registration_Date
         ORDER BY total_reservations DESC";  
 
