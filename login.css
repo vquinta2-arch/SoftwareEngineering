@@ -46,6 +46,30 @@ body {
       border-radius: 4px;
     }
 
+    .password-container {
+      position: relative;
+      margin-top: 6px;
+    }
+
+    .password-container input {
+      padding-right: 8px;
+      margin-top: 0;
+    }
+
+    #togglePassword, #toggleConfirmPassword {
+      position: absolute !important;
+      right: -15px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none !important;
+      border: none !important;
+      cursor: pointer;
+      padding: 5px !important;
+      width: auto !important;
+      margin-top: 0 !important;
+      font-size: 18px;
+    }
+
     button {
       width: 100%;
       padding: 10px;

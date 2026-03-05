@@ -9,7 +9,8 @@ CREATE TABLE Users(
     Date_of_Birth DATE,
     Phone_Number NVARCHAR(12),
     Email VARCHAR(100) NOT NULL UNIQUE,
-    User_Password NVARCHAR(100) NOT NULL
+    User_Password NVARCHAR(100) NOT NULL,
+    Registration_Date DATE DEFAULT (current_date())
 );
 
 ALTER TABLE Users AUTO_INCREMENT = 1000;
@@ -17,10 +18,20 @@ ALTER TABLE Users AUTO_INCREMENT = 1000;
 CREATE TABLE UserInfo(
 	UserID INT PRIMARY KEY NOT NULL,
 	Profile_Bio TEXT,
-    Profile_Photo_Path VARCHAR(255),
+    Profile_Photo_Path NVARCHAR(255),
 	CONSTRAINT FK_UserInfo_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID) ON DELETE CASCADE
 );
 --
+CREATE TABLE Admins(
+	AdminID INT AUTO_INCREMENT NOT NULL,
+    UserID INT NOT NULL,
+    CONSTRAINT FK_Admin_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID),
+    PRIMARY KEY (AdminID, UserID)
+);
+
+ALTER TABLE Admins AUTO_INCREMENT = 1000;
+--
+
 CREATE TABLE Instructors(
 	InstructID INT AUTO_INCREMENT NOT NULL,
     UserID INT NOT NULL,
@@ -76,9 +87,9 @@ CREATE TABLE Classes(
 	Title NVARCHAR(50) NOT NULL,
 	Description NVARCHAR(150) NOT NULL,
     CONSTRAINT FK_Classes_InstructID FOREIGN KEY (InstructID) REFERENCES Instructors(InstructID),
-	CONSTRAINT FK_Classes_InstructID FOREIGN KEY (FacilityID) REFERENCES Facilities(FacilityID),
-	CONSTRAINT FK_Classes_InstructID FOREIGN KEY (FacilityRoomID) REFERENCES FacilityRooms(FacilityRoomID),
-	PRIMARY KEY (ClassID, FacilityID)
+	CONSTRAINT FK_Classes_FacilityID FOREIGN KEY (FacilityID) REFERENCES Facilities(FacilityID),
+	CONSTRAINT FK_Classes_FacilityRoomID FOREIGN KEY (FacilityRoomID) REFERENCES FacilityRooms(FacilityRoomID),
+	PRIMARY KEY (ClassID, FacilityID, FacilityRoomID)
 );
 
 ALTER TABLE Classes AUTO_INCREMENT = 1000;
@@ -122,5 +133,6 @@ CREATE TABLE Reservation_History(
     Class_Title NVARCHAR(50) NOT NULL,
     Class_Desc NVARCHAR(150) NOT NULL,
     Capacity INT NOT NULL,
+	Room_Name NVARCHAR(50) NOT NULL,
     CONSTRAINT FK_Reservation_History_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID)
 );

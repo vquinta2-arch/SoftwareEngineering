@@ -105,10 +105,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
             exit;
         }
 
-        if ($_FILES['profile_photo']['size'] > 2 * 1024 * 1024) {
-            header('Location: profile_dual.php?status=profile_too_large');
-            exit;
-        }
+        // configurable maximum file size (bytes).
+    // You can change this value or pull from config/env if you need a larger limit.
+    $maxUploadSize = 5 * 1024 * 1024; // 5MB default
+    if ($_FILES['profile_photo']['size'] > $maxUploadSize) {
+        // inform user of the limit in message? we use a generic status for now
+        header('Location: profile_dual.php?status=profile_too_large');
+        exit;
+    }
 
         $mimeType = '';
         if (function_exists('finfo_open')) {
@@ -138,6 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
 
         if (!is_dir($uploadDirAbsolute) && !mkdir($uploadDirAbsolute, 0775, true)) {
             error_log('Profile upload failed: could not create upload dir ' . $uploadDirAbsolute);
+            // remind user to create/CHMOD the directory manually if PHP can't.
             header('Location: profile_dual.php?status=profile_upload_dir_create_failed');
             exit;
         }
@@ -213,8 +218,8 @@ if (!empty($user['Profile_Photo_Path'])) {
     }
 }
 
-// Get upcoming classes (all)
-$upcomingStmt = $conn->prepare("
+// Get all upcoming/future classes; we'll split into today vs later
+$upcomingStmt = $conn->prepare("\
     SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
     FROM Reservations r
     INNER JOIN Classes c ON r.ClassID = c.ClassID
@@ -225,14 +230,13 @@ $upcomingStmt = $conn->prepare("
 $upcomingStmt->bind_param("i", $userId);
 $upcomingStmt->execute();
 $upcomingResult = $upcomingStmt->get_result();
-$upcomingClasses = [];
+$todayClasses = [];
+$futureClasses = [];
+$today = new DateTime('today');
 while ($row = $upcomingResult->fetch_assoc()) {
-    // CHANGE: Format dates in PHP (not HTML) to prevent code from showing on page
-    // Convert DB format (Y-m-d H:i:s) to user-friendly format (M d, Y and g:i A)
-    // This ensures dates display correctly on the profile page
+    // format dates for display
     $date = DateTime::createFromFormat('Y-m-d H:i:s', $row['Class_Date'] . ' ' . $row['Class_Start_Time']);
     $endTime = DateTime::createFromFormat('Y-m-d H:i:s', $row['Class_Date'] . ' ' . $row['Class_End_Time']);
-    
     if ($date && $endTime) {
         $row['formatted_date'] = $date->format('M d, Y');
         $row['formatted_time'] = $date->format('g:i A') . ' - ' . $endTime->format('g:i A');
@@ -240,7 +244,13 @@ while ($row = $upcomingResult->fetch_assoc()) {
         $row['formatted_date'] = $row['Class_Date'];
         $row['formatted_time'] = $row['Class_Start_Time'] . ' - ' . $row['Class_End_Time'];
     }
-    $upcomingClasses[] = $row;
+    // categorize
+    $classDay = DateTime::createFromFormat('Y-m-d', $row['Class_Date']);
+    if ($classDay && $classDay->format('Y-m-d') === $today->format('Y-m-d')) {
+        $todayClasses[] = $row;
+    } else {
+        $futureClasses[] = $row;
+    }
 }
 $upcomingStmt->close();
 
@@ -347,9 +357,14 @@ $conn->close();
                     <a href="inventory_page.php" class="btn btn-primary">
                         <i class="fas fa-dumbbell"></i> Browse Classes
                     </a>
-                    <a href="view_all_reservations.html" class="btn btn-primary">
+                    <a href="view_all_reservations.php" class="btn btn-primary">
                         <i class="fas fa-list"></i> All Reservations
                     </a>
+                    <form method="POST" action="logout.php" style="display:inline;margin-left:8px;">
+                        <button type="submit" class="btn btn-secondary">
+                            <i class="fas fa-sign-out-alt"></i> Log Out
+                        </button>
+                    </form>
                 </div>
             </div>
 
@@ -371,30 +386,60 @@ $conn->close();
                 <div class="stat">
                     <div class="stat-icon"><i class="fas fa-fire"></i></div>
                     <div class="stat-info">
-                        <h3><?php echo count($upcomingClasses) + $totalCompleted; ?></h3>
+                        <h3><?php echo count($todayClasses) + count($futureClasses) + $totalCompleted; ?></h3>
                         <p>Total Reservations</p>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- RIGHT PANEL: Upcoming + History -->
+        <!-- RIGHT PANEL: Today's / Upcoming / History -->
         <div class="right-panel">
-            <!-- Upcoming Classes -->
+            <!-- Today's Classes -->
             <div class="panel-section">
                 <div class="section-header">
-                    <i class="fas fa-calendar-check"></i>
-                    <h2>Your Next Classes</h2>
+                    <i class="fas fa-sun"></i>
+                    <h2>Today's Classes</h2>
                 </div>
-                <?php if (!empty($upcomingClasses)): ?>
+                <?php if (!empty($todayClasses)): ?>
                     <div class="upcoming-list">
-                        <?php foreach ($upcomingClasses as $class): ?>
+                        <?php foreach ($todayClasses as $class): ?>
                             <div class="upcoming-item">
                                 <h3><?php echo htmlspecialchars($class['Title']); ?></h3>
                                 <p><i class="fas fa-building"></i> <?php echo htmlspecialchars($class['Facility_Name']); ?></p>
                                 <p><i class="far fa-calendar"></i> <?php echo $class['formatted_date']; ?> at <?php echo $class['formatted_time']; ?></p>
-                                <!-- Drop Class button with form submission to manage_class.php -->
-                                <!-- Sends: action=drop, classId (instead of className/classDate/facility for simpler handling) -->
+                                <div class="item-actions">
+                                    <form method="POST" action="manage_class.php" style="display: inline;">
+                                        <input type="hidden" name="action" value="drop">
+                                        <input type="hidden" name="classId" value="<?php echo $class['ClassID']; ?>">
+                                        <button type="submit" class="btn-action btn-drop">
+                                            <i class="fas fa-times"></i> Drop Class
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="no-data">
+                        <p>No classes scheduled for today.</p>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <!-- Upcoming Classes -->
+            <div class="panel-section">
+                <div class="section-header">
+                    <i class="fas fa-calendar-check"></i>
+                    <h2>Upcoming Classes</h2>
+                </div>
+                <?php if (!empty($futureClasses)): ?>
+                    <div class="upcoming-list">
+                        <?php foreach ($futureClasses as $class): ?>
+                            <div class="upcoming-item">
+                                <h3><?php echo htmlspecialchars($class['Title']); ?></h3>
+                                <p><i class="fas fa-building"></i> <?php echo htmlspecialchars($class['Facility_Name']); ?></p>
+                                <p><i class="far fa-calendar"></i> <?php echo $class['formatted_date']; ?> at <?php echo $class['formatted_time']; ?></p>
                                 <div class="item-actions">
                                     <form method="POST" action="manage_class.php" style="display: inline;">
                                         <input type="hidden" name="action" value="drop">
@@ -457,7 +502,7 @@ $conn->close();
                 'profile_updated': { text: '✓ Profile updated successfully', type: 'success' },
                 'duplicate': { text: '⚠ You are already registered for this class', type: 'warning' },
                 'profile_too_long': { text: '⚠ Bio must be 500 characters or less', type: 'warning' },
-                'profile_too_large': { text: '⚠ Photo must be 2MB or smaller', type: 'warning' },
+                'profile_too_large': { text: '⚠ Photo must be less than the configured limit (default 5MB)', type: 'warning' },
                 'profile_bad_type': { text: '⚠ Use JPG, PNG, WEBP, or GIF for profile photo', type: 'warning' },
                 'profile_upload_partial': { text: '✗ Upload was interrupted. Please try again.', type: 'error' },
                 'profile_server_tmp': { text: '✗ Server temp folder is missing for uploads', type: 'error' },
@@ -465,7 +510,7 @@ $conn->close();
                 'profile_server_blocked': { text: '✗ Upload blocked by server extension settings', type: 'error' },
                 'profile_upload_unknown_code': { text: '✗ Server returned unknown upload error code', type: 'error' },
                 'profile_upload_not_received': { text: '✗ Server did not receive uploaded file correctly', type: 'error' },
-                'profile_upload_dir_create_failed': { text: '✗ Server cannot create upload folder', type: 'error' },
+                'profile_upload_dir_create_failed': { text: '✗ Server cannot create upload folder. Ensure uploads/profile_photos exists and is writable (chmod 775)', type: 'error' }, //getting error creating upload directory
                 'profile_upload_permission': { text: '✗ Upload folder permission denied on server', type: 'error' },
                 'profile_upload_move_failed': { text: '✗ Server failed to move uploaded photo', type: 'error' },
                 'full': { text: '✗ Sorry, this class is full', type: 'error' },

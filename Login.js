@@ -1,3 +1,18 @@
+// Toggle password visibility
+document.getElementById("togglePassword").addEventListener("click", function (e) {
+  e.preventDefault();
+  const passwordInput = document.getElementById("password");
+  const toggleBtn = document.getElementById("togglePassword");
+  
+  if (passwordInput.type === "password") {
+    passwordInput.type = "text";
+    toggleBtn.textContent = "😨";
+  } else {
+    passwordInput.type = "password";
+    toggleBtn.textContent = "👁️";
+  }
+});
+
 document.getElementById("loginForm").addEventListener("submit", function (e) {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;

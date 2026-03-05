@@ -1,8 +1,14 @@
 USE FusionFitness;
 
 DROP PROCEDURE IF EXISTS RegisterForClass;
+DROP PROCEDURE IF EXISTS SearchForClass;
+DROP PROCEDURE IF EXISTS CreateNewClass;
+DROP TRIGGER IF EXISTS AfterUserInsert;
+DROP PROCEDURE IF EXISTS ArchiveOldReservations;
 
 DELIMITER $$
+
+-- PROCEDURE: RegisterForClass
 CREATE PROCEDURE RegisterForClass (
     IN p_UserID INT,
     IN p_ClassID INT
@@ -17,29 +23,36 @@ BEGIN
     
     START TRANSACTION;
 
+    -- Validate inputs
+    IF p_UserID IS NULL THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ User cannot be empty!";
+    END IF;
+    
+    IF p_ClassID IS NULL THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Class cannot be empty!";
+    END IF;
+
     -- Check class exists
     IF NOT EXISTS (SELECT 1 FROM Classes WHERE ClassID = p_ClassID) THEN
         ROLLBACK;
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = "❌ Class does not exist!";
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Class does not exist!";
     END IF;
     
     -- Check user exists
     IF NOT EXISTS (SELECT 1 FROM Users WHERE UserID = p_UserID) THEN
         ROLLBACK;
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = "❌ User does not exist!";
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ User does not exist!";
     END IF;
     
-     -- Already registered check
+    -- Already registered check
     IF EXISTS (
         SELECT 1 FROM Reservations
-        WHERE ClassID = p_ClassID
-          AND UserID = p_UserID
+        WHERE ClassID = p_ClassID AND UserID = p_UserID
     ) THEN
         ROLLBACK;
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = "❌ Already registered for this class.";
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Already registered for this class.";
     END IF;
 
     -- Get class details
@@ -52,8 +65,7 @@ BEGIN
     -- Date check (Past date/time)
     IF v_class_date < CURDATE() OR (v_class_date = CURDATE() AND v_start_time < CURTIME()) THEN
         ROLLBACK;
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = "❌ Cannot register for past classes.";
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Cannot register for past classes.";
     END IF;
 
     -- Capacity check
@@ -63,12 +75,10 @@ BEGIN
 
     IF v_current_enrollment >= v_capacity THEN
         ROLLBACK;
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = "❌ Class is at full capacity.";
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Class is at full capacity.";
     END IF;
 
     -- Time conflict check
-    -- Check if user is already reserved for a class on the same day that overlaps in time
     SELECT COUNT(*) INTO v_conflict_count
     FROM Reservations r
     JOIN Classes c ON r.ClassID = c.ClassID
@@ -79,8 +89,7 @@ BEGIN
 
     IF v_conflict_count > 0 THEN
         ROLLBACK;
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = "❌ Class has a time conflict with another class.";
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Class has a time conflict with another class.";
     END IF;
 
     -- Insert reservation
@@ -90,19 +99,185 @@ BEGIN
     COMMIT;
     
     SELECT "User reserved successfully!" AS Message;
+END $$
 
-END$$
-
-DELIMITER ;
-
-DELIMITER //
-
+-- TRIGGER: AfterUserInsert
 CREATE TRIGGER AfterUserInsert
 AFTER INSERT ON Users
 FOR EACH ROW
 BEGIN
     INSERT INTO UserInfo (UserID)
     VALUES (NEW.UserID);
-END //
+END $$
+
+-- PROCEDURE: CreateNewClass
+CREATE PROCEDURE CreateNewClass (
+    IN p_InstructID INT,
+    IN p_FacilityID INT,
+    IN p_FacilityRoomID INT,
+    IN p_Class_Date DATE,
+    IN p_Class_Start_Time TIME,
+    IN p_Class_End_Time TIME,
+    IN p_Capacity INT,
+    IN p_Title NVARCHAR(50),
+    IN p_Description NVARCHAR(150)
+)
+BEGIN
+    DECLARE v_room_capacity INT;
+    DECLARE v_conflict_count INT;
+    
+    START TRANSACTION;
+
+    -- Validate inputs
+    IF p_InstructID IS NULL OR p_FacilityID IS NULL OR p_Class_Date IS NULL OR 
+       p_Class_Start_Time IS NULL OR p_Class_End_Time IS NULL OR p_Capacity IS NULL OR 
+       p_Title IS NULL OR p_Description IS NULL THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Required fields cannot be empty!";
+    END IF;
+
+    -- Check facility exists
+    IF NOT EXISTS (SELECT 1 FROM Facilities WHERE FacilityID = p_FacilityID) THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Facility does not exist!";
+    END IF;
+    
+    -- Check facility room capacity
+    SELECT Capacity INTO v_room_capacity 
+    FROM FacilityRooms 
+    WHERE FacilityRoomID = p_FacilityRoomID AND FacilityID = p_FacilityID;
+
+    IF v_room_capacity IS NULL THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Facility Room does not exist!";
+    END IF;    
+    
+    -- Logic checks
+    IF (p_Capacity < 1) THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Capacity is less than 1!";
+    END IF;
+
+    IF (p_Capacity > v_room_capacity) THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Class capacity exceeds room capacity.";
+    END IF;
+
+    IF p_Class_Date < CURDATE() OR (p_Class_Date = CURDATE() AND p_Class_Start_Time < CURTIME()) THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Date has already passed.";
+    END IF;
+
+    -- Room conflict check
+    SELECT COUNT(*) INTO v_conflict_count
+    FROM Classes c
+    WHERE c.FacilityID = p_FacilityID
+      AND c.FacilityRoomID = p_FacilityRoomID
+      AND c.Class_Date = p_Class_Date
+      AND p_Class_Start_Time < c.Class_End_Time
+      AND p_Class_End_Time > c.Class_Start_Time;
+
+    IF v_conflict_count > 0 THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Room time conflict.";
+    END IF;
+
+    -- Insert Class
+    INSERT INTO Classes (InstructID, FacilityID, FacilityRoomID, Class_Date, Class_Start_Time, Class_End_Time, Capacity, Title, Description)
+    VALUES (p_InstructID, p_FacilityID, p_FacilityRoomID, p_Class_Date, p_Class_Start_Time, p_Class_End_Time, p_Capacity, p_Title, p_Description);
+    
+    COMMIT;
+    
+    SELECT "Class created successfully!" AS Message;
+END $$
+
+-- PROCEDURE: SearchForClass
+CREATE PROCEDURE SearchForClass (
+    IN p_ClassID INT
+)
+BEGIN
+	SELECT
+		target.ClassID,
+		target.Title,
+		target.Class_Date,
+		target.Class_Start_Time,
+		target.Class_End_Time,
+		f.Facility_Name,
+		fr.Room_Name,
+		CONCAT(u.First_Name, ' ', u.Last_Name) AS Instructor
+	FROM Classes AS target
+	JOIN Classes AS original ON
+		target.Title = original.Title AND
+		target.Description = original.Description AND
+		target.InstructID = original.InstructID AND
+		target.FacilityID = original.FacilityID
+	JOIN Facilities f ON target.FacilityID = f.FacilityID
+	JOIN FacilityRooms fr ON target.FacilityRoomID = fr.FacilityRoomID
+	JOIN Instructors i ON target.InstructID = i.InstructID
+    JOIN Users u ON i.UserID = u.UserID
+	WHERE original.ClassID = p_ClassID 
+		AND target.ClassID <> p_ClassID -- <> Stands for Not Equal, excluding the original class itself from the search
+	ORDER BY target.Class_Date, target.Class_Start_Time;
+END $$
+
+-- Enable Event Scheduler
+SET GLOBAL event_scheduler = ON;
+
+CREATE PROCEDURE ArchiveOldReservations()
+BEGIN
+    START TRANSACTION;
+    
+    -- 1. Move past reservations to Reservation_History
+    -- Joins with Users (via Instructors), Facilities, and FacilityRooms for de-normalization
+    INSERT INTO Reservation_History (
+        UserID, 
+        Instructor_FName, 
+        Instructor_LName, 
+        Facility_Name, 
+        Facility_Addr, 
+        Class_Date, 
+        Class_Start_Time, 
+        Class_End_Time, 
+        Class_Title, 
+        Class_Desc, 
+        Capacity,
+        Room_Name
+    )
+    SELECT 
+        r.UserID, 
+        u_inst.First_Name, 
+        u_inst.Last_Name, 
+        f.Facility_Name, 
+        f.Address, 
+        c.Class_Date, 
+        c.Class_Start_Time, 
+        c.Class_End_Time, 
+        c.Title, 
+        c.Description, 
+        c.Capacity,
+        fr.Room_Name
+    FROM Reservations r
+    JOIN Classes c ON r.ClassID = c.ClassID
+    JOIN Instructors i ON c.InstructID = i.InstructID
+    JOIN Users u_inst ON i.UserID = u_inst.UserID
+    JOIN Facilities f ON c.FacilityID = f.FacilityID
+    JOIN FacilityRooms fr ON c.FacilityRoomID = fr.FacilityRoomID AND c.FacilityID = fr.FacilityID
+    WHERE c.Class_Date < CURDATE();
+
+    -- 2. Delete the archived records from active Reservations
+    DELETE r FROM Reservations r
+    JOIN Classes c ON r.ClassID = c.ClassID
+    WHERE c.Class_Date < CURDATE();
+    
+    COMMIT;
+END$$
 
 DELIMITER ;
+
+-- Create a daily event to automate archival at 12:01 AM every day
+DROP EVENT IF EXISTS DailyReservationArchive;
+CREATE EVENT DailyReservationArchive
+ON SCHEDULE EVERY 1 DAY
+STARTS (TIMESTAMP(CURRENT_DATE) + INTERVAL 1 DAY + INTERVAL 1 MINUTE)
+DO
+    CALL ArchiveOldReservations();
