@@ -218,8 +218,8 @@ if (!empty($user['Profile_Photo_Path'])) {
     }
 }
 
-// Get upcoming classes (all)
-$upcomingStmt = $conn->prepare("
+// Get all upcoming/future classes; we'll split into today vs later
+$upcomingStmt = $conn->prepare("\
     SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
     FROM Reservations r
     INNER JOIN Classes c ON r.ClassID = c.ClassID
@@ -230,14 +230,13 @@ $upcomingStmt = $conn->prepare("
 $upcomingStmt->bind_param("i", $userId);
 $upcomingStmt->execute();
 $upcomingResult = $upcomingStmt->get_result();
-$upcomingClasses = [];
+$todayClasses = [];
+$futureClasses = [];
+$today = new DateTime('today');
 while ($row = $upcomingResult->fetch_assoc()) {
-    // CHANGE: Format dates in PHP (not HTML) to prevent code from showing on page
-    // Convert DB format (Y-m-d H:i:s) to user-friendly format (M d, Y and g:i A)
-    // This ensures dates display correctly on the profile page
+    // format dates for display
     $date = DateTime::createFromFormat('Y-m-d H:i:s', $row['Class_Date'] . ' ' . $row['Class_Start_Time']);
     $endTime = DateTime::createFromFormat('Y-m-d H:i:s', $row['Class_Date'] . ' ' . $row['Class_End_Time']);
-    
     if ($date && $endTime) {
         $row['formatted_date'] = $date->format('M d, Y');
         $row['formatted_time'] = $date->format('g:i A') . ' - ' . $endTime->format('g:i A');
@@ -245,7 +244,13 @@ while ($row = $upcomingResult->fetch_assoc()) {
         $row['formatted_date'] = $row['Class_Date'];
         $row['formatted_time'] = $row['Class_Start_Time'] . ' - ' . $row['Class_End_Time'];
     }
-    $upcomingClasses[] = $row;
+    // categorize
+    $classDay = DateTime::createFromFormat('Y-m-d', $row['Class_Date']);
+    if ($classDay && $classDay->format('Y-m-d') === $today->format('Y-m-d')) {
+        $todayClasses[] = $row;
+    } else {
+        $futureClasses[] = $row;
+    }
 }
 $upcomingStmt->close();
 
@@ -376,30 +381,60 @@ $conn->close();
                 <div class="stat">
                     <div class="stat-icon"><i class="fas fa-fire"></i></div>
                     <div class="stat-info">
-                        <h3><?php echo count($upcomingClasses) + $totalCompleted; ?></h3>
+                        <h3><?php echo count($todayClasses) + count($futureClasses) + $totalCompleted; ?></h3>
                         <p>Total Reservations</p>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- RIGHT PANEL: Upcoming + History -->
+        <!-- RIGHT PANEL: Today's / Upcoming / History -->
         <div class="right-panel">
-            <!-- Upcoming Classes -->
+            <!-- Today's Classes -->
             <div class="panel-section">
                 <div class="section-header">
-                    <i class="fas fa-calendar-check"></i>
-                    <h2>Your Next Classes</h2>
+                    <i class="fas fa-sun"></i>
+                    <h2>Today's Classes</h2>
                 </div>
-                <?php if (!empty($upcomingClasses)): ?>
+                <?php if (!empty($todayClasses)): ?>
                     <div class="upcoming-list">
-                        <?php foreach ($upcomingClasses as $class): ?>
+                        <?php foreach ($todayClasses as $class): ?>
                             <div class="upcoming-item">
                                 <h3><?php echo htmlspecialchars($class['Title']); ?></h3>
                                 <p><i class="fas fa-building"></i> <?php echo htmlspecialchars($class['Facility_Name']); ?></p>
                                 <p><i class="far fa-calendar"></i> <?php echo $class['formatted_date']; ?> at <?php echo $class['formatted_time']; ?></p>
-                                <!-- Drop Class button with form submission to manage_class.php -->
-                                <!-- Sends: action=drop, classId (instead of className/classDate/facility for simpler handling) -->
+                                <div class="item-actions">
+                                    <form method="POST" action="manage_class.php" style="display: inline;">
+                                        <input type="hidden" name="action" value="drop">
+                                        <input type="hidden" name="classId" value="<?php echo $class['ClassID']; ?>">
+                                        <button type="submit" class="btn-action btn-drop">
+                                            <i class="fas fa-times"></i> Drop Class
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="no-data">
+                        <p>No classes scheduled for today.</p>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <!-- Upcoming Classes -->
+            <div class="panel-section">
+                <div class="section-header">
+                    <i class="fas fa-calendar-check"></i>
+                    <h2>Upcoming Classes</h2>
+                </div>
+                <?php if (!empty($futureClasses)): ?>
+                    <div class="upcoming-list">
+                        <?php foreach ($futureClasses as $class): ?>
+                            <div class="upcoming-item">
+                                <h3><?php echo htmlspecialchars($class['Title']); ?></h3>
+                                <p><i class="fas fa-building"></i> <?php echo htmlspecialchars($class['Facility_Name']); ?></p>
+                                <p><i class="far fa-calendar"></i> <?php echo $class['formatted_date']; ?> at <?php echo $class['formatted_time']; ?></p>
                                 <div class="item-actions">
                                     <form method="POST" action="manage_class.php" style="display: inline;">
                                         <input type="hidden" name="action" value="drop">
