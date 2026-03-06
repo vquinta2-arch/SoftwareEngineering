@@ -479,7 +479,7 @@ $conn->close();
                     <div class="history-scroll">
                         <?php foreach ($pastClasses as $class): ?>
                             <div class="history-item">
-                                <div class="history-class"><?php echo htmlspecialchars($class['Title']); ?></div>
+                                <div class="history-class"><?php echo htmlspecialchars($class['Class_Title']); ?></div>
                                 <div class="history-facility"><?php echo htmlspecialchars($class['Facility_Name']); ?></div>
                                 <div class="history-date"><?php echo htmlspecialchars($class['formatted_date']); ?></div>
                             </div>
