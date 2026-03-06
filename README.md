@@ -1,7 +1,7 @@
 # FitAustin
 Creating a website for a fake comapny that has multiple faciltiies where people can sign up for classes with and without instructors.
 
-Link to project: (http://165.227.0.86/Sprint2/home_page.html)
+Link to project: (http://165.227.0.86/Sprint3/home_page.html)
 ---
 ## Overview:
 This was a project for a Software Engineering class that was focused around the idea of reservation systems. So we decided to make 
