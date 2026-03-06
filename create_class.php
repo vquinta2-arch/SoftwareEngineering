@@ -8,7 +8,7 @@ include 'auth.php';
 require_user_ids(); // allow only these user IDs
 
 // load db creds
-$env = parse_ini_file(__DIR__ . '/.env');
+$env = parse_ini_file(dirname(__DIR__) . '/.env');
 if (!$env) {
     die("❌ Failed to load .env file");
 }
