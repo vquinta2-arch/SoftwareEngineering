@@ -54,7 +54,9 @@ foreach ($requiredProfileColumns as $columnName => $definition) {
 
 // Handle profile update (bio + optional photo upload)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
-    $bio = trim($_POST['profile_bio'] ?? '');
+    // Santize the bio to prevent script injection.
+    $bio = isset($_POST['profile_bio']) ? trim($_POST['profile_bio']) : '';
+    $bio = htmlspecialchars(strip_tags($bio), ENT_QUOTES, 'UTF-8');
     $bioLength = function_exists('mb_strlen') ? mb_strlen($bio, 'UTF-8') : strlen($bio);
 
     if ($bioLength > 500) {
@@ -397,13 +399,13 @@ $conn->close();
                             <div class="upcoming-item">
                                 <h3><?php echo htmlspecialchars($class['Title']); ?></h3>
                                 <p><i class="fas fa-building"></i> <?php echo htmlspecialchars($class['Facility_Name']); ?></p>
-                                <p><i class="far fa-calendar"></i> <?php echo $class['formatted_date']; ?> at <?php echo $class['formatted_time']; ?></p>
+                                <p><i class="far fa-calendar"></i> <?php echo htmlspecialchars($class['formatted_date']); ?> at <?php echo htmlspecialchars($class['formatted_time']); ?></p>
                                 <!-- Drop Class button with form submission to manage_class.php -->
                                 <!-- Sends: action=drop, classId (instead of className/classDate/facility for simpler handling) -->
                                 <div class="item-actions">
                                     <form method="POST" action="manage_class.php" style="display: inline;">
                                         <input type="hidden" name="action" value="drop">
-                                        <input type="hidden" name="classId" value="<?php echo $class['ClassID']; ?>">
+                                        <input type="hidden" name="classId" value="<?php echo htmlspecialchars($class['ClassID']); ?>">
                                         <button type="submit" class="btn-action btn-drop">
                                             <i class="fas fa-times"></i> Drop Class
                                         </button>
@@ -431,7 +433,7 @@ $conn->close();
                             <div class="history-item">
                                 <div class="history-class"><?php echo htmlspecialchars($class['Title']); ?></div>
                                 <div class="history-facility"><?php echo htmlspecialchars($class['Facility_Name']); ?></div>
-                                <div class="history-date"><?php echo $class['formatted_date']; ?></div>
+                                <div class="history-date"><?php echo htmlspecialchars($class['formatted_date']); ?></div>
                             </div>
                         <?php endforeach; ?>
                     </div>
