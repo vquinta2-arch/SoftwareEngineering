@@ -325,7 +325,7 @@ $conn->close();
                 </div>
                 <h1><?php echo htmlspecialchars($user['First_Name']); ?> 👋</h1>
                 <p><?php echo htmlspecialchars($user['Email']); ?></p>
-                <p class="user-id"><small>ID: <?php echo $user['UserID']; ?></small></p>
+                <p class="user-id"><small>ID: <?php echo $userId; ?></small></p>
 
                 <form method="POST" action="profile_dual.php" enctype="multipart/form-data" class="profile-edit-form">
                     <label for="profile_photo" class="btn btn-secondary btn-upload-photo">
