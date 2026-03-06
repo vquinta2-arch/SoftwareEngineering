@@ -23,7 +23,7 @@ try{
     $action = $_POST['action'] ?? '';
     $classId = $_POST['classId'] ?? null;
 
-    $env = parse_ini_file(__DIR__ . '/.env');
+    $env = parse_ini_file(dirname(__DIR__) . '/.env');
     if (!$env) {
         die("❌ Failed to load .env file");
     }
