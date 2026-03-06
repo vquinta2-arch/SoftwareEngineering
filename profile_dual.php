@@ -355,6 +355,12 @@ $conn->close();
                     <a href="view_all_reservations.php" class="btn btn-primary">
                         <i class="fas fa-list"></i> All Reservations
                     </a>
+                    <a href="view_all_users.php" class="btn btn-primary">
+                        <i class="fas fa-users"></i> View Users
+                    </a>
+                    <a href="create_class.php" class="btn btn-primary">
+                        <i class="fas fa-plus-circle"></i> Create Class
+                    </a>
                     <form method="POST" action="logout.php" style="display:inline;margin-left:8px;">
                         <button type="submit" class="btn btn-secondary">
                             <i class="fas fa-sign-out-alt"></i> Log Out
