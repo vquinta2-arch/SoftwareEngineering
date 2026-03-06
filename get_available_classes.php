@@ -28,15 +28,15 @@ if (isset($_GET['month'])) {
         exit;
     }
 
-    $yearMonth = $month . '-%';
+    $yearMonth      = $month . '-%';
     $facilityClause = '';
-    $params = [$yearMonth];
-    $types  = 's';
+    $params         = [$yearMonth];
+    $types          = 's';
 
     if ($facility !== '') {
         $facilityClause = 'AND f.Facility_Name = ?';
-        $params[] = $facility;
-        $types   .= 's';
+        $params[]        = $facility;
+        $types          .= 's';
     }
 
     $sql = "
@@ -65,7 +65,7 @@ if (isset($_GET['month'])) {
     exit;
 }
 
-// ── MODE 2: ?date=YYYY-MM-DD → full class details for that day ──
+// ── MODE 2: ?date=YYYY-MM-DD → full class details for that day (used by calendar_view.php slots panel) ──
 if (isset($_GET['date'])) {
     $date = $_GET['date'];
 
@@ -76,25 +76,23 @@ if (isset($_GET['date'])) {
 
     $facilityClause = '';
     $searchClause   = '';
-    $params = [$user_id, $date];
-    $types  = 'is';
+    $params         = [$user_id, $date];
+    $types          = 'is';
 
     if ($facility !== '') {
         $facilityClause = 'AND f.Facility_Name = ?';
-        $params[] = $facility;
-        $types   .= 's';
+        $params[]        = $facility;
+        $types          .= 's';
     }
 
     if ($search !== '') {
         $searchClause = 'AND (c.Title LIKE ? OR c.Description LIKE ?)';
-        $like = '%' . $search . '%';
-        $params[] = $like;
-        $params[] = $like;
-        $types   .= 'ss';
+        $like          = '%' . $search . '%';
+        $params[]      = $like;
+        $params[]      = $like;
+        $types        .= 'ss';
     }
 
-    // Column is `Capacity` per DB_Setup.sql — update to Max_Capacity if your
-    // live Classes table differs from the schema file.
     $sql = "
         SELECT
             c.ClassID                                        AS class_id,
@@ -145,5 +143,50 @@ if (isset($_GET['date'])) {
     exit;
 }
 
-$conn->close();
-echo json_encode(['success' => false, 'message' => 'Missing required parameter: date or month']);
+// ── DEFAULT MODE: no params → plain array for FullCalendar in inventory_page.js ──
+// This is what the existing calendar calls with just fetch('get_available_classes.php')
+try {
+    $query = "
+        SELECT
+            c.ClassID,
+            c.Title,
+            c.Class_Date,
+            c.Class_Start_Time,
+            c.Class_End_Time,
+            c.Capacity                                          AS Max_Capacity,
+            c.Description,
+            f.Facility_Name,
+            CONCAT(u.First_Name, ' ', u.Last_Name)             AS Instructor_Name,
+            (c.Capacity - COALESCE(res_count.total, 0))        AS Spots_Available
+        FROM Classes c
+        LEFT JOIN Facilities f ON c.FacilityID = f.FacilityID
+        LEFT JOIN Instructors i ON c.InstructID = i.InstructID
+        LEFT JOIN Users u ON i.UserID = u.UserID
+        LEFT JOIN (
+            SELECT ClassID, COUNT(*) AS total
+            FROM Reservations
+            GROUP BY ClassID
+        ) res_count ON c.ClassID = res_count.ClassID
+        WHERE TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+        ORDER BY c.Class_Date ASC, c.Class_Start_Time ASC
+    ";
+
+    $result  = $conn->query($query);
+    $classes = [];
+
+    if ($result) {
+        while ($row = $result->fetch_assoc()) {
+            $row['Spots_Available'] = (int) $row['Spots_Available'];
+            $row['Max_Capacity']    = (int) $row['Max_Capacity'];
+            $classes[] = $row;
+        }
+    }
+
+    $conn->close();
+    // Plain array — matches what inventory_page.js expects for data.map(...)
+    echo json_encode($classes);
+
+} catch (Exception $e) {
+    $conn->close();
+    echo json_encode(['error' => $e->getMessage()]);
+}
