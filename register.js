@@ -29,6 +29,8 @@ document.getElementById("toggleConfirmPassword").addEventListener("click", funct
 });
 
 document.getElementById("registerForm").addEventListener("submit", function (e) {
+  const firstName = document.getElementById("firstName").value.trim();
+  const lastName = document.getElementById("lastName").value.trim();
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
   // const phone_number = document.getElementById('phone').value;
@@ -36,6 +38,21 @@ document.getElementById("registerForm").addEventListener("submit", function (e) 
   const confirm_password = document.getElementById("confirm_password").value;
 
   error.textContent = "";
+
+  // Character validation regex for names
+  const nameRegex = /^[a-zA-Z\s\-]+$/;
+
+  if (!nameRegex.test(firstName)) {
+    error.textContent = "First name can only contain letters, spaces, and hyphens.";
+    e.preventDefault();
+    return;
+  }
+
+  if (!nameRegex.test(lastName)) {
+    error.textContent = "Last name can only contain letters, spaces, and hyphens.";
+    e.preventDefault();
+    return;
+  }
 
   // Email validation regex
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
