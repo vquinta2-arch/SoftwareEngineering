@@ -1,12 +1,11 @@
 <?php
 session_start();
 
-include 'auth.php';
-require_user_ids([1005]); // allow only these user IDs
-
-
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
+
+include 'auth.php';
+require_user_ids(); // allow only these user IDs
 
 // Load database credentials from .env
 $env = parse_ini_file(__DIR__ . '/.env');

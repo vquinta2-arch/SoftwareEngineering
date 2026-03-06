@@ -1,5 +1,7 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 function require_login() {
     if (empty($_SESSION['user_id'])) {
@@ -8,11 +10,39 @@ function require_login() {
     }
 }
 
-function require_user_ids(array $allowed_ids) {
+function require_user_ids() {
     require_login();
-    if (!in_array((int)$_SESSION['user_id'], $allowed_ids, true)) {
+    
+    // Load database credentials
+    $env = parse_ini_file(__DIR__ . '/.env');
+    if (!$env) {
+        http_response_code(500);
+        echo 'Database Configuration Error';
+        exit;
+    }
+    
+    // Connect to database
+    $conn = new mysqli($env['DB_HOST'], $env['DB_USER'], $env['DB_PASS'], $env['DB_NAME']);
+    if ($conn->connect_error) {
+        http_response_code(500);
+        echo 'Database Connection Error';
+        exit;
+    }
+    
+    // Check if user is in admin table
+    $userId = (int)$_SESSION['user_id'];
+    $stmt = $conn->prepare("SELECT UserID FROM Admins WHERE UserID = ? LIMIT 1");
+    $stmt->bind_param("i", $userId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $isAdmin = $result->num_rows > 0;
+    
+    $stmt->close();
+    $conn->close();
+    
+    if (!$isAdmin) {
         http_response_code(403);
-        echo 'Forbidden';
+        echo 'Admin Privileges Required';
         exit;
     }
 
