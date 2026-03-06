@@ -29,7 +29,7 @@ function require_user_ids() {
     
     // Check if user is in admin table
     $userId = (int)$_SESSION['user_id'];
-    $stmt = $conn->prepare("SELECT UserID FROM Admin WHERE UserID = ? LIMIT 1");
+    $stmt = $conn->prepare("SELECT UserID FROM Admins WHERE UserID = ? LIMIT 1");
     $stmt->bind_param("i", $userId);
     $stmt->execute();
     $result = $stmt->get_result();
