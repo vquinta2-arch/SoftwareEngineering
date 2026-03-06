@@ -79,7 +79,7 @@ $conn->close();
     <header>
         <a href="home_page.html" class="logo">FitAustin</a>
         <nav>
-            <button class="back-btn" onclick="window.location.href='inventory_page.php'">← Back </button>
+            <button class="back-btn" onclick="window.location.href="profile_dual.php"> Back </button>
         </nav>
     </header>
 
