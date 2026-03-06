@@ -36,13 +36,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $title      = $_POST['title'] ?? '';
     $description= $_POST['description'] ?? '';
 
-    $stmt = $conn->prepare("INSERT INTO Classes (InstructID, FacilityID, FacilityRoomID, Class_Date, Class_Start_Time, Class_End_Time, Capacity, Title, Description) VALUES (?,?,?,?,?,?,?,?,?)");
+    // Call the CreateNewClass stored procedure with validation and error handling
+    $stmt = $conn->prepare("CALL CreateNewClass(?, ?, ?, ?, ?, ?, ?, ?, ?)");
     if ($stmt) {
-        $stmt->bind_param("iiisssiss", $instruct, $facility, $room, $date, $start, $end, $capacity, $title, $description);
+        $stmt->bind_param("iiissssss", $instruct, $facility, $room, $date, $start, $end, $capacity, $title, $description);
         if ($stmt->execute()) {
-            $success = "Class created successfully.";
+            // Get the result from the procedure
+            $result = $stmt->get_result();
+            if ($result && $row = $result->fetch_assoc()) {
+                $success = $row['Message'];
+            }
         } else {
-            $error = "Insert failed: " . $stmt->error;
+            $error = "Procedure failed: " . $stmt->error;
         }
         $stmt->close();
     } else {
