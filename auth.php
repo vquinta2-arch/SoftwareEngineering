@@ -8,7 +8,7 @@ function require_login() {
     }
 }
 
-function require_user_ids(array $allowed_ids = []) {
+function require_user_ids() {
     require_login();
     
     // Load database credentials
