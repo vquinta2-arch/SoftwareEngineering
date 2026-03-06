@@ -323,6 +323,7 @@ $conn->close();
                 </div>
                 <h1><?php echo htmlspecialchars($user['First_Name']); ?> 👋</h1>
                 <p><?php echo htmlspecialchars($user['Email']); ?></p>
+                <p class="user-id"><small>ID: <?php echo $user['UserID']; ?></small></p>
 
                 <form method="POST" action="profile_dual.php" enctype="multipart/form-data" class="profile-edit-form">
                     <label for="profile_photo" class="btn btn-secondary btn-upload-photo">
@@ -474,12 +475,9 @@ $conn->close();
                     <div class="history-scroll">
                         <?php foreach ($pastClasses as $class): ?>
                             <div class="history-item">
-                                <div class="history-class"><?php echo htmlspecialchars($class['Class_Title']); ?></div>
-                                <div class="history-instructor">
-                                    <i class="fas fa-user-tie"></i> <?php echo htmlspecialchars($class['Instructor_FName'] . ' ' . $class['Instructor_LName']); ?>
-                                </div>
+                                <div class="history-class"><?php echo htmlspecialchars($class['Title']); ?></div>
                                 <div class="history-facility"><?php echo htmlspecialchars($class['Facility_Name']); ?></div>
-                                <div class="history-date"><?php echo $class['formatted_date']; ?> at <?php echo $class['formatted_time']; ?></div>
+                                <div class="history-date"><?php echo $class['formatted_date']; ?></div>
                             </div>
                         <?php endforeach; ?>
                     </div>

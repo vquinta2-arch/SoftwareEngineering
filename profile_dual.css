@@ -46,6 +46,12 @@ body {
     margin-bottom: 14px;
 }
 
+.profile-card .user-id {
+    color: #999;
+    font-size: 0.85em;
+    margin-bottom: 6px;
+}
+
 .profile-avatar-wrap {
     display: flex;
     justify-content: center;
