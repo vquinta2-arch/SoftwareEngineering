@@ -255,12 +255,11 @@ while ($row = $upcomingResult->fetch_assoc()) {
 }
 $upcomingStmt->close();
 
-// Count total completed
+// Count total completed from Reservation_History
 $countCompletedStmt = $conn->prepare("
     SELECT COUNT(*) as TotalCompleted
-    FROM Reservations r
-    INNER JOIN Classes c ON r.ClassID = c.ClassID
-    WHERE r.UserID = ? AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) < NOW()
+    FROM Reservation_History
+    WHERE UserID = ?
 ");
 $countCompletedStmt->bind_param("i", $userId);
 $countCompletedStmt->execute();
@@ -269,27 +268,26 @@ $countCompletedRow = $countCompletedResult->fetch_assoc();
 $totalCompleted = $countCompletedRow['TotalCompleted'];
 $countCompletedStmt->close();
 
-// Get past classes (all for scrolling)
+// Get past classes from Reservation_History (all for scrolling)
 $pastStmt = $conn->prepare("
-    SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
-    FROM Reservations r
-    INNER JOIN Classes c ON r.ClassID = c.ClassID
-    INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
-    WHERE r.UserID = ? AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) < NOW()
-    ORDER BY c.Class_Date DESC, c.Class_Start_Time DESC
+    SELECT Class_Title, Class_Date, Class_Start_Time, Class_End_Time, Facility_Name, Instructor_FName, Instructor_LName
+    FROM Reservation_History
+    WHERE UserID = ?
+    ORDER BY Class_Date DESC, Class_Start_Time DESC
 ");
 $pastStmt->bind_param("i", $userId);
 $pastStmt->execute();
 $pastResult = $pastStmt->get_result();
 $pastClasses = [];
 while ($row = $pastResult->fetch_assoc()) {
-    // CHANGE: Format dates in PHP (not HTML) for past classes
-    // Same format as upcoming classes for consistency
+    // Format dates in PHP for consistency with upcoming classes
     $date = DateTime::createFromFormat('Y-m-d H:i:s', $row['Class_Date'] . ' ' . $row['Class_Start_Time']);
     if ($date) {
         $row['formatted_date'] = $date->format('M d, Y');
+        $row['formatted_time'] = $date->format('g:i A');
     } else {
         $row['formatted_date'] = $row['Class_Date'];
+        $row['formatted_time'] = $row['Class_Start_Time'];
     }
     $pastClasses[] = $row;
 }
@@ -465,9 +463,12 @@ $conn->close();
                     <div class="history-scroll">
                         <?php foreach ($pastClasses as $class): ?>
                             <div class="history-item">
-                                <div class="history-class"><?php echo htmlspecialchars($class['Title']); ?></div>
+                                <div class="history-class"><?php echo htmlspecialchars($class['Class_Title']); ?></div>
+                                <div class="history-instructor">
+                                    <i class="fas fa-user-tie"></i> <?php echo htmlspecialchars($class['Instructor_FName'] . ' ' . $class['Instructor_LName']); ?>
+                                </div>
                                 <div class="history-facility"><?php echo htmlspecialchars($class['Facility_Name']); ?></div>
-                                <div class="history-date"><?php echo $class['formatted_date']; ?></div>
+                                <div class="history-date"><?php echo $class['formatted_date']; ?> at <?php echo $class['formatted_time']; ?></div>
                             </div>
                         <?php endforeach; ?>
                     </div>
