@@ -14,7 +14,7 @@ error_reporting(E_ALL);
 $userId = (int) $_SESSION['user_id'];
 
 // Load database credentials
-$env = parse_ini_file(__DIR__ . '/.env');
+$env = parse_ini_file(dirname(__DIR__) . '/.env');
 if (!$env) {
     die("Failed to load .env file");
 }
