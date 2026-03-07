@@ -147,9 +147,21 @@ if (isset($_SESSION['alert'])) {
                     <p>8 locations</p>
                 </div>
             </div>
+        <!-- Edit Reservation Modal -->
+        <div id="editModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2><i class="fas fa-edit"></i> Reschedule Reservation</h2>
+                    <span class="close">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <p id="editModalSubtitle" style="margin-bottom: 20px; color: #666;"></p>
+                    <div id="similarClassesList" class="similar-classes-list">
+                        <!-- Similar classes will be loaded here -->
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
-
 </body>
-
 </html>
