@@ -23,8 +23,9 @@ function createClassItemMarkup(item, isReserved = false) {
     let endTimeDisplay = endTimeStr ? `<p><i class="fas fa-clock"></i> Ends: ${endTimeStr}</p>` : '';
 
     let actionBtn = isReserved ? `
-        <div class="action-buttons">
-            <button class="btn btn-edit btn-small" onclick="openEditModal(${item.ClassID}, '${item.Title.replace(/'/g, "\\'")}')">
+        <div class="action-buttons" style="margin-top: 0;">
+            <button type="button" class="btn btn-edit btn-small" 
+                onclick="event.stopPropagation(); openEditModal(${item.ClassID}, '${item.Title.replace(/'/g, "\\'")}')">
                 <i class="fas fa-edit"></i> Edit
             </button>
             <form action="manage_class.php" method="POST" style="margin:0;">
@@ -38,32 +39,24 @@ function createClassItemMarkup(item, isReserved = false) {
 
     return `
         <div class="class-item">
-            <div class="class-info">
+            <div class="class-info" style="flex: 1;">
                 <h3>${item.Title}</h3>
                 <p><i class="far fa-clock"></i> ${dateStr}</p>
                 ${facilityStr}
-                ${endTimeDisplay}
+                <div class="item-footer" style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; flex-wrap: wrap; gap: 10px;">
+                    ${endTimeDisplay}
+                    ${actionBtn}
+                </div>
             </div>
-            ${actionBtn}
         </div>`;
 }
 
 function filterVisibleClasses(searchTerm) {
     const allClassItems = document.querySelectorAll('.class-item');
-    let foundCount = 0;
-
     allClassItems.forEach(item => {
         const text = item.textContent.toLowerCase();
-
-        if (text.includes(searchTerm)) {
-            item.style.display = 'flex';
-            foundCount += 1;
-        } else {
-            item.style.display = 'none';
-        }
+        item.style.display = text.includes(searchTerm) ? 'flex' : 'none';
     });
-
-    console.log(`Matching classes: ${foundCount}`);
 }
 
 function wireCategoryCards() {
@@ -77,12 +70,9 @@ function wireCategoryCards() {
 
 function wireSearchInput() {
     const searchInput = document.getElementById('searchClass');
-    if (!searchInput) return;
-
-    searchInput.addEventListener('input', event => {
-        const searchTerm = event.target.value.toLowerCase();
-        filterVisibleClasses(searchTerm);
-    });
+    if (searchInput) {
+        searchInput.addEventListener('input', e => filterVisibleClasses(e.target.value.toLowerCase()));
+    }
 }
 
 function showStatusBanner() {
@@ -105,10 +95,10 @@ function showStatusBanner() {
     };
 
     const config = statusMap[status];
-    if (!config) return;
-
-    banner.textContent = config.text;
-    banner.className = `status-banner is-visible ${config.className}`;
+    if (config) {
+        banner.textContent = config.text;
+        banner.className = `status-banner is-visible ${config.className}`;
+    }
 
     params.delete('status');
     const newUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
@@ -127,39 +117,42 @@ async function loadReservations() {
         const reserved = Array.isArray(data?.reserved) ? data.reserved : [];
         const available = Array.isArray(data?.available) ? data.available : [];
 
-        reservedContainer.innerHTML = '';
-        if (reserved.length === 0) {
-            reservedContainer.innerHTML = '<p class="empty-state">No reservations yet.</p>';
-        } else {
-            reserved.slice(0, 3).forEach(item => {
-                reservedContainer.innerHTML += createClassItemMarkup(item, true);
-            });
-        }
+        reservedContainer.innerHTML = reserved.length === 0 ? '<p class="empty-state">No reservations yet.</p>' : 
+            reserved.slice(0, 3).map(item => createClassItemMarkup(item, true)).join('') + 
+            '<a href="#" class="btn btn-primary view-all-link"><i class="fas fa-eye"></i> View All My Reservations</a>';
 
-        availableContainer.innerHTML = '';
-        if (available.length === 0) {
-            availableContainer.innerHTML = '<p class="empty-state">No new classes available.</p>';
-        } else {
-            available.forEach(item => {
-                availableContainer.innerHTML += createClassItemMarkup(item, false);
-            });
-        }
+        availableContainer.innerHTML = available.length === 0 ? '<p class="empty-state">No new classes available.</p>' :
+            available.map(item => createClassItemMarkup(item, false)).join('');
     } catch (err) {
         console.error(err);
-        reservedContainer.innerHTML =
-            '<p class="empty-state"><i class="fas fa-exclamation-triangle"></i> Failed to load classes</p>';
+        reservedContainer.innerHTML = '<p class="empty-state">❌ Failed to load classes</p>';
     }
 }
 
-// EDIT RESERVATION LOGIC
-async function openEditModal(oldClassId, classTitle) {
+// MODAL LOGIC
+let isModalOpening = false;
+
+function openEditModal(oldClassId, classTitle) {
+    if (isModalOpening) return;
+    isModalOpening = true;
+
     const modal = document.getElementById('editModal');
-    const subtitle = document.getElementById('editModalSubtitle');
-    const listContainer = document.getElementById('similarClassesList');
+    document.getElementById('editOldClassId').value = oldClassId;
+    document.getElementById('editModalSubtitle').textContent = `Finding other times for: ${classTitle}`;
+    document.getElementById('similarClassesList').innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Searching...</div>';
     
-    subtitle.textContent = `Finding other times for: ${classTitle}`;
-    listContainer.innerHTML = '<p class="empty-state">Searching for other times...</p>';
     modal.style.display = 'block';
+
+    // Automatic search
+    findSimilarClasses();
+    
+    // Reset the flag after a short delay to allow the modal to stabilize
+    setTimeout(() => { isModalOpening = false; }, 500);
+}
+
+async function findSimilarClasses() {
+    const oldClassId = document.getElementById('editOldClassId').value;
+    const listContainer = document.getElementById('similarClassesList');
 
     try {
         const response = await fetch(`get_similar_classes.php?classId=${oldClassId}`);
@@ -170,65 +163,55 @@ async function openEditModal(oldClassId, classTitle) {
             return;
         }
 
-        if (similarClasses.length === 0) {
+        if (!Array.isArray(similarClasses) || similarClasses.length === 0) {
             listContainer.innerHTML = '<p class="empty-state">No other times found for this class.</p>';
             return;
         }
 
-        listContainer.innerHTML = '';
-        similarClasses.forEach(item => {
+        listContainer.innerHTML = similarClasses.map(item => {
             const dateObj = new Date(`${item.Class_Date}T${item.Class_Start_Time}`);
             const dateStr = dateObj.toLocaleDateString('en-US', {
                 weekday: 'short',
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit'
+                month: 'short', day: 'numeric',
+                hour: '2-digit', minute: '2-digit'
             });
 
-            listContainer.innerHTML += `
+            return `
                 <div class="similar-class-item">
                     <div class="similar-class-info">
                         <h4>${item.Title}</h4>
                         <p><i class="far fa-calendar-alt"></i> ${dateStr}</p>
                         <p><i class="fas fa-building"></i> ${item.Facility_Name} - ${item.Room_Name}</p>
-                        <p><i class="fas fa-user-tie"></i> Instructor: ${item.Instructor}</p>
                     </div>
-                    <button class="btn btn-success btn-small" onclick="swapReservation(${oldClassId}, ${item.ClassID})">
+                    <button type="button" class="btn btn-success btn-small" 
+                        onclick="swapReservation(${oldClassId}, ${item.ClassID})">
                         <i class="fas fa-exchange-alt"></i> Switch
                     </button>
-                </div>
-            `;
-        });
+                </div>`;
+        }).join('');
     } catch (err) {
-        console.error(err);
         listContainer.innerHTML = '<p class="empty-state">❌ Error loading alternatives.</p>';
     }
 }
 
 async function swapReservation(oldClassId, newClassId) {
-    if (!confirm('Are you sure you want to reschedule this reservation?')) return;
+    if (!confirm('Are you sure you want to reschedule?')) return;
 
     try {
         const formData = new FormData();
         formData.append('oldClassId', oldClassId);
         formData.append('newClassId', newClassId);
 
-        const response = await fetch('swap_reservation.php', {
-            method: 'POST',
-            body: formData
-        });
-
+        const response = await fetch('swap_reservation.php', { method: 'POST', body: formData });
         const result = await response.json();
 
         if (result.success) {
             window.location.href = 'inventory_page.php?status=swapped';
         } else {
-            alert(result.message || 'Failed to reschedule reservation.');
+            alert(result.message || 'Failed to reschedule.');
         }
     } catch (err) {
-        console.error(err);
-        alert('An error occurred while rescheduling.');
+        alert('An error occurred.');
     }
 }
 
@@ -238,40 +221,21 @@ document.addEventListener('DOMContentLoaded', () => {
     wireCategoryCards();
     loadReservations();
 
-    // Modal Close Logic
     const modal = document.getElementById('editModal');
-    const span = document.getElementsByClassName('close')[0];
+    const closeBtn = document.querySelector('#editModal .close');
 
-    if (span) {
-        span.onclick = function() {
+    if (closeBtn) closeBtn.onclick = () => modal.style.display = 'none';
+
+    window.onclick = (event) => {
+        // Only close if clicking the background overlay
+        if (event.target === modal) {
             modal.style.display = 'none';
         }
-    }
+    };
 
-    window.onclick = function(event) {
-        if (event.target == modal) {
-            modal.style.display = 'none';
-        }
-    }
-
-    document.querySelectorAll('.alert-close').forEach(btn => {
-        btn.addEventListener('click', function () {
-            this.parentElement.remove();
-        });
-    });
-
+    // Alert handling
     const alertBox = document.getElementById("alertBox");
-    const closeBtn = document.getElementById("closeAlertBtn");
-
-    if (closeBtn) {
-        closeBtn.addEventListener("click", function () {
-            alertBox.style.display = "none";
-        });
-    }
-
-    if (alertBox) {
-        setTimeout(function () {
-            alertBox.style.display = "none";
-        }, 5000);
-    }
+    const closeAlert = document.getElementById("closeAlertBtn");
+    if (closeAlert) closeAlert.onclick = () => alertBox.style.display = "none";
+    if (alertBox) setTimeout(() => alertBox.style.display = "none", 5000);
 });
