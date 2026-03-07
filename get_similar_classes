@@ -27,15 +27,28 @@ if ($conn->connect_error) {
 }
 
 $stmt = $conn->prepare("CALL SearchForClass(?)");
-$stmt->bind_param("i", $classId);
-$stmt->execute();
-$result = $stmt->get_result();
-
-$similarClasses = [];
-while ($row = $result->fetch_assoc()) {
-    $similarClasses[] = $row;
+if (!$stmt) {
+    echo json_encode(['error' => 'Prepare failed: ' . $conn->error]);
+    exit;
 }
 
+$stmt->bind_param("i", $classId);
+
+if (!$stmt->execute()) {
+    echo json_encode(['error' => 'Execute failed: ' . $stmt->error]);
+    exit;
+}
+
+$result = $stmt->get_result();
+$similarClasses = [];
+
+if ($result) {
+    while ($row = $result->fetch_assoc()) {
+        $similarClasses[] = $row;
+    }
+}
+
+// Always return an array, even if empty
 echo json_encode($similarClasses);
 
 $conn->close();
