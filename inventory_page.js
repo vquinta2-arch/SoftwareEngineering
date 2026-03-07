@@ -118,10 +118,6 @@ async function loadReservations() {
             reserved.slice(0, 3).forEach(item => {
                 reservedContainer.innerHTML += createClassItemMarkup(item);
             });
-            reservedContainer.innerHTML += `
-                <a href="view_all_reservations.php" class="btn btn-primary view-all-link">
-                    <i class="fas fa-eye"></i> View All My Reservations
-                </a>`;
         }
 
         availableContainer.innerHTML = '';
