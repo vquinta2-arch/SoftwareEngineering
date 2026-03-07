@@ -1,0 +1,42 @@
+<?php
+header('Content-Type: application/json');
+session_start();
+
+$userId = $_SESSION['user_id'] ?? null;
+if (!$userId) {
+    echo json_encode(['error' => 'Not logged in.']);
+    exit;
+}
+
+$classId = $_GET['classId'] ?? null;
+if (!$classId) {
+    echo json_encode(['error' => 'Missing classId.']);
+    exit;
+}
+
+$env = parse_ini_file(dirname(__DIR__) . '/.env');
+if (!$env) {
+    echo json_encode(['error' => 'Failed to load .env file']);
+    exit;
+}
+
+$conn = new mysqli($env['DB_HOST'], $env['DB_USER'], $env['DB_PASS'], $env['DB_NAME']);
+if ($conn->connect_error) {
+    echo json_encode(['error' => 'DB Connection failed: ' . $conn->connect_error]);
+    exit;
+}
+
+$stmt = $conn->prepare("CALL SearchForClass(?)");
+$stmt->bind_param("i", $classId);
+$stmt->execute();
+$result = $stmt->get_result();
+
+$similarClasses = [];
+while ($row = $result->fetch_assoc()) {
+    $similarClasses[] = $row;
+}
+
+echo json_encode($similarClasses);
+
+$conn->close();
+?>
