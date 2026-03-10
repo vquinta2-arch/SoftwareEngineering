@@ -23,7 +23,7 @@ if (isset($_SESSION['alert'])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manage Classes - Austin Fitness Studio</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600&family=Syne:wght@700;800&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="inventory_styles.css">
@@ -37,6 +37,7 @@ if (isset($_SESSION['alert'])) {
           <button id="closeAlertBtn">×</button>
       </div>
     <?php endif; ?>
+
     <div class="container">
         <div class="header">
             <div class="header-row">
@@ -45,6 +46,11 @@ if (isset($_SESSION['alert'])) {
                         <h1 class="brand-title"><i class="fas fa-dumbbell"></i> FitAustin</h1>
                     </a>
                     <p>Manage your workout classes and gym schedule</p>
+                </div>
+                <div class="header-right">
+                    <a href="calendar_view.php" class="btn btn-primary">
+                        <i class="fas fa-calendar-alt"></i> Book via Calendar
+                    </a>
                 </div>
             </div>
         </div>
