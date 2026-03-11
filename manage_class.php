@@ -84,7 +84,22 @@ try{
         $classDate = $dateTime->format('Y-m-d');
         $classStartTime = $dateTime->format('H:i:s');
     
-        // Lookup class by title + facility + date + start time
+        // 1. Lookup FacilityID by Name
+        $facStmt = $conn->prepare("SELECT FacilityID FROM Facilities WHERE Facility_Name = ?");
+        $facStmt->bind_param("s", $facility);
+        $facStmt->execute();
+        $facResult = $facStmt->get_result();
+        $facilityId = null;
+        if ($facRow = $facResult->fetch_assoc()) {
+            $facilityId = (int)$facRow['FacilityID'];
+        }
+        $facStmt->close();
+
+        if (!$facilityId) {
+            sendAlert("error", "❌ Invalid facility selected.");
+        }
+
+        // 2. Lookup class by title + facility + date + start time
         $classStmt = $conn->prepare(
             "SELECT ClassID, Class_End_Time, Capacity
              FROM Classes
