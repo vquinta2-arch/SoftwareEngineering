@@ -46,6 +46,12 @@ body {
     margin-bottom: 14px;
 }
 
+.profile-card .user-id {
+    color: #999;
+    font-size: 0.85em;
+    margin-bottom: 6px;
+}
+
 .profile-avatar-wrap {
     display: flex;
     justify-content: center;
@@ -272,8 +278,8 @@ body {
 
 .history-item {
     display: grid;
-    grid-template-columns: 2fr 1.5fr 1fr;
-    gap: 15px;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
     padding: 12px;
     border-bottom: 1px solid #eee;
     font-size: 0.9em;
@@ -290,6 +296,12 @@ body {
 .history-class {
     color: #333;
     font-weight: 500;
+    grid-column: 1 / -1;
+}
+
+.history-instructor {
+    color: #666;
+    font-size: 0.9em;
 }
 
 .history-facility {
@@ -299,6 +311,7 @@ body {
 .history-date {
     color: #999;
     font-size: 0.85em;
+    grid-column: 1 / -1;
 }
 
 .no-data {

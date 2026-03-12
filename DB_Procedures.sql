@@ -206,17 +206,15 @@ BEGIN
 		fr.Room_Name,
 		CONCAT(u.First_Name, ' ', u.Last_Name) AS Instructor
 	FROM Classes AS target
-	JOIN Classes AS original ON
-		target.Title = original.Title AND
-		target.Description = original.Description AND
-		target.InstructID = original.InstructID AND
-		target.FacilityID = original.FacilityID
+	JOIN Classes AS original ON target.Title = original.Title
 	JOIN Facilities f ON target.FacilityID = f.FacilityID
 	JOIN FacilityRooms fr ON target.FacilityRoomID = fr.FacilityRoomID
 	JOIN Instructors i ON target.InstructID = i.InstructID
     JOIN Users u ON i.UserID = u.UserID
 	WHERE original.ClassID = p_ClassID 
-		AND target.ClassID <> p_ClassID -- <> Stands for Not Equal, excluding the original class itself from the search
+		AND target.ClassID <> p_ClassID
+		AND (target.Class_Date > CURDATE() OR (target.Class_Date = CURDATE() AND target.Class_Start_Time > CURTIME()))
+		AND (SELECT COUNT(*) FROM Reservations WHERE ClassID = target.ClassID) < target.Capacity
 	ORDER BY target.Class_Date, target.Class_Start_Time;
 END $$
 

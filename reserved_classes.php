@@ -6,7 +6,7 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
 // Load database credentials from .env
-$env = parse_ini_file(__DIR__ . '/.env');
+$env = parse_ini_file(dirname(__DIR__) . '/.env');
 if (!$env) {
     echo json_encode(['error' => 'Failed to load .env file']);
     exit;

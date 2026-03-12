@@ -1,15 +1,14 @@
 <?php
 session_start();
 
-// include 'auth.php';
-// require_user_ids([1005]); // allow only these user IDs
-
-
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
+include 'auth.php';
+require_user_ids(); // allow only these user IDs
+
 // Load database credentials from .env
-$env = parse_ini_file(__DIR__ . '/.env');
+$env = parse_ini_file(dirname(__DIR__) . '/.env');
 if (!$env) {
     die("❌ Failed to load .env file");
 }
@@ -31,29 +30,31 @@ if (isset($_GET['action']) && $_GET['action'] === 'fetch') {
     
     // Combine Date and Time into a single DATETIME for a precise comparison against NOW()
     // also compute days since the user registered, plus past/upcoming counts
-    $query = "SELECT u.UserID,
+    $query = "SELECT u.UserID, 
                        u.First_Name,
                        u.Last_Name,
                        u.Email,
                        DATEDIFF(CURDATE(), u.Registration_Date) AS days_registered,
-                       COUNT(r.UserID) AS total_reservations,
-                       -- past: class date before now (or same day but start time earlier)
-                       SUM(CASE WHEN c.Class_Date < CURDATE()
-                                 OR (c.Class_Date = CURDATE() AND c.Class_Start_Time < CURTIME())
-                                THEN 1 ELSE 0 END) AS past_reservations,
+                       (COUNT(r.UserID) + COALESCE(h.hist_total,0)) AS total_reservations,
+                       COALESCE(h.hist_total,0) AS past_reservations,
                        SUM(CASE WHEN c.Class_Date > CURDATE()
-                                 OR (c.Class_Date = CURDATE() AND c.Class_Start_Time >= CURTIME())
-                                THEN 1 ELSE 0 END) AS upcoming_reservations
+                       OR (c.Class_Date = CURDATE() AND c.Class_Start_Time >= CURTIME())
+                       THEN 1 ELSE 0 END) AS upcoming_reservations
         FROM Users u
-        LEFT JOIN Reservations r
+        LEFT JOIN (
+        SELECT UserID, COUNT(*) AS hist_total
+     FROM Reservation_History h
+     GROUP BY UserID
+      ) h ON h.UserID = u.UserID
+      LEFT JOIN Reservations r
+       JOIN Classes c ON r.ClassID = c.ClassID
            ON r.UserID = u.UserID
-        LEFT JOIN Classes c
-           ON r.ClassID = c.ClassID
         GROUP BY u.UserID, u.First_Name, u.Last_Name, u.Email, u.Registration_Date
         ORDER BY total_reservations DESC";  
 
     $result = $conn->query($query);
     
+
     $users = [];
     if ($result) {
         while ($row = $result->fetch_assoc()) {

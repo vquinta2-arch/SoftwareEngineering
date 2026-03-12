@@ -14,7 +14,7 @@ error_reporting(E_ALL);
 $userId = (int) $_SESSION['user_id'];
 
 // Load database credentials
-$env = parse_ini_file(__DIR__ . '/.env');
+$env = parse_ini_file(dirname(__DIR__) . '/.env');
 if (!$env) {
     die("Failed to load .env file");
 }
@@ -54,7 +54,9 @@ foreach ($requiredProfileColumns as $columnName => $definition) {
 
 // Handle profile update (bio + optional photo upload)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
-    $bio = trim($_POST['profile_bio'] ?? '');
+    // Santize the bio to prevent script injection.
+    $bio = isset($_POST['profile_bio']) ? trim($_POST['profile_bio']) : '';
+    $bio = htmlspecialchars(strip_tags($bio), ENT_QUOTES, 'UTF-8');
     $bioLength = function_exists('mb_strlen') ? mb_strlen($bio, 'UTF-8') : strlen($bio);
 
     if ($bioLength > 500) {
@@ -219,14 +221,15 @@ if (!empty($user['Profile_Photo_Path'])) {
 }
 
 // Get all upcoming/future classes; we'll split into today vs later
-$upcomingStmt = $conn->prepare("\
-    SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
-    FROM Reservations r
-    INNER JOIN Classes c ON r.ClassID = c.ClassID
-    INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
-    WHERE r.UserID = ? AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
-    ORDER BY c.Class_Date, c.Class_Start_Time
-");
+$upcomingStmt = $conn->prepare(
+    "SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
+     FROM Reservations r
+     INNER JOIN Classes c ON r.ClassID = c.ClassID
+     INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
+     WHERE r.UserID = ? AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+     ORDER BY c.Class_Date, c.Class_Start_Time
+    "
+);
 $upcomingStmt->bind_param("i", $userId);
 $upcomingStmt->execute();
 $upcomingResult = $upcomingStmt->get_result();
@@ -254,12 +257,11 @@ while ($row = $upcomingResult->fetch_assoc()) {
 }
 $upcomingStmt->close();
 
-// Count total completed
+// Count total completed from Reservation_History
 $countCompletedStmt = $conn->prepare("
     SELECT COUNT(*) as TotalCompleted
-    FROM Reservations r
-    INNER JOIN Classes c ON r.ClassID = c.ClassID
-    WHERE r.UserID = ? AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) < NOW()
+    FROM Reservation_History
+    WHERE UserID = ?
 ");
 $countCompletedStmt->bind_param("i", $userId);
 $countCompletedStmt->execute();
@@ -268,27 +270,26 @@ $countCompletedRow = $countCompletedResult->fetch_assoc();
 $totalCompleted = $countCompletedRow['TotalCompleted'];
 $countCompletedStmt->close();
 
-// Get past classes (all for scrolling)
+// Get past classes from Reservation_History (all for scrolling)
 $pastStmt = $conn->prepare("
-    SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
-    FROM Reservations r
-    INNER JOIN Classes c ON r.ClassID = c.ClassID
-    INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
-    WHERE r.UserID = ? AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) < NOW()
-    ORDER BY c.Class_Date DESC, c.Class_Start_Time DESC
+    SELECT Class_Title, Class_Date, Class_Start_Time, Class_End_Time, Facility_Name, Instructor_FName, Instructor_LName
+    FROM Reservation_History
+    WHERE UserID = ?
+    ORDER BY Class_Date DESC, Class_Start_Time DESC
 ");
 $pastStmt->bind_param("i", $userId);
 $pastStmt->execute();
 $pastResult = $pastStmt->get_result();
 $pastClasses = [];
 while ($row = $pastResult->fetch_assoc()) {
-    // CHANGE: Format dates in PHP (not HTML) for past classes
-    // Same format as upcoming classes for consistency
+    // Format dates in PHP for consistency with upcoming classes
     $date = DateTime::createFromFormat('Y-m-d H:i:s', $row['Class_Date'] . ' ' . $row['Class_Start_Time']);
     if ($date) {
         $row['formatted_date'] = $date->format('M d, Y');
+        $row['formatted_time'] = $date->format('g:i A');
     } else {
         $row['formatted_date'] = $row['Class_Date'];
+        $row['formatted_time'] = $row['Class_Start_Time'];
     }
     $pastClasses[] = $row;
 }
@@ -324,6 +325,7 @@ $conn->close();
                 </div>
                 <h1><?php echo htmlspecialchars($user['First_Name']); ?> 👋</h1>
                 <p><?php echo htmlspecialchars($user['Email']); ?></p>
+                <p class="user-id"><small>ID: <?php echo $userId; ?></small></p>
 
                 <form method="POST" action="profile_dual.php" enctype="multipart/form-data" class="profile-edit-form">
                     <label for="profile_photo" class="btn btn-secondary btn-upload-photo">
@@ -360,6 +362,12 @@ $conn->close();
                     <a href="view_all_reservations.php" class="btn btn-primary">
                         <i class="fas fa-list"></i> All Reservations
                     </a>
+                    <a href="view_all_users.php" class="btn btn-primary">
+                        <i class="fas fa-users"></i> View Users
+                    </a>
+                    <a href="create_class.php" class="btn btn-primary">
+                        <i class="fas fa-plus-circle"></i> Create Class
+                    </a>
                     <form method="POST" action="logout.php" style="display:inline;margin-left:8px;">
                         <button type="submit" class="btn btn-secondary">
                             <i class="fas fa-sign-out-alt"></i> Log Out
@@ -372,7 +380,7 @@ $conn->close();
                 <div class="stat">
                     <div class="stat-icon"><i class="fas fa-calendar-check"></i></div>
                     <div class="stat-info">
-                        <h3><?php echo count($upcomingClasses); ?></h3>
+                        <h3><?php echo count($todayClasses) + count($futureClasses); ?></h3>
                         <p>Upcoming Classes</p>
                     </div>
                 </div>
@@ -439,11 +447,13 @@ $conn->close();
                             <div class="upcoming-item">
                                 <h3><?php echo htmlspecialchars($class['Title']); ?></h3>
                                 <p><i class="fas fa-building"></i> <?php echo htmlspecialchars($class['Facility_Name']); ?></p>
-                                <p><i class="far fa-calendar"></i> <?php echo $class['formatted_date']; ?> at <?php echo $class['formatted_time']; ?></p>
+                                <p><i class="far fa-calendar"></i> <?php echo htmlspecialchars($class['formatted_date']); ?> at <?php echo htmlspecialchars($class['formatted_time']); ?></p>
+                                <!-- Drop Class button with form submission to manage_class.php -->
+                                <!-- Sends: action=drop, classId (instead of className/classDate/facility for simpler handling) -->
                                 <div class="item-actions">
                                     <form method="POST" action="manage_class.php" style="display: inline;">
                                         <input type="hidden" name="action" value="drop">
-                                        <input type="hidden" name="classId" value="<?php echo $class['ClassID']; ?>">
+                                        <input type="hidden" name="classId" value="<?php echo htmlspecialchars($class['ClassID']); ?>">
                                         <button type="submit" class="btn-action btn-drop">
                                             <i class="fas fa-times"></i> Drop Class
                                         </button>
@@ -454,7 +464,7 @@ $conn->close();
                     </div>
                 <?php else: ?>
                     <div class="no-data">
-                        <p>No upcoming classes. <a href="inventory_page.html">Browse classes to get started!</a></p>
+                        <p>No upcoming classes. <a href="inventory_page.php">Browse classes to get started!</a></p>
                     </div>
                 <?php endif; ?>
             </div>
@@ -469,9 +479,9 @@ $conn->close();
                     <div class="history-scroll">
                         <?php foreach ($pastClasses as $class): ?>
                             <div class="history-item">
-                                <div class="history-class"><?php echo htmlspecialchars($class['Title']); ?></div>
+                                <div class="history-class"><?php echo htmlspecialchars($class['Class_Title']); ?></div>
                                 <div class="history-facility"><?php echo htmlspecialchars($class['Facility_Name']); ?></div>
-                                <div class="history-date"><?php echo $class['formatted_date']; ?></div>
+                                <div class="history-date"><?php echo htmlspecialchars($class['formatted_date']); ?></div>
                             </div>
                         <?php endforeach; ?>
                     </div>
