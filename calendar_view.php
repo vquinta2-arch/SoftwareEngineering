@@ -25,116 +25,124 @@ if (isset($_SESSION['alert'])) {
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         :root {
-            --bg:       #0e0f13;
-            --surface:  #16181f;
-            --surface2: #1e2029;
-            --border:   #2a2d38;
-            --accent:   #c8f542;
-            --accent2:  #42f5b3;
-            --text:     #eef0f6;
-            --muted:    #7a7f94;
-            --danger:   #ff5f6d;
+            --bg:       #f0f0fb;
+            --surface:  #ffffff;
+            --surface2: #eceaf8;
+            --border:   #d0cdf0;
+            --accent:   #5b4fcf;
+            --accent2:  #8b7fe8;
+            --text:     #1a1a2e;
+            --muted:    #7070a0;
+            --danger:   #e05470;
             --radius:   14px;
         }
 
-        body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: linear-gradient(135deg, #3b2f8f 0%, #6c63ff 50%, #a78bfa 100%);
+            background-attachment: fixed;
+            color: var(--text);
+            min-height: 100vh;
+        }
 
         /* ── NAV ── */
         nav {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 18px 40px; border-bottom: 1px solid var(--border);
-            background: var(--surface); position: sticky; top: 0; z-index: 100;
+            padding: 18px 40px; border-bottom: 1px solid rgba(255,255,255,0.15);
+            background: #1a1a2e; position: sticky; top: 0; z-index: 100;
         }
-        .brand { font-family: 'Syne', sans-serif; font-size: 1.4rem; color: var(--accent); text-decoration: none; }
-        .nav-links a { color: var(--muted); text-decoration: none; margin-left: 24px; font-size: .9rem; transition: color .2s; }
-        .nav-links a:hover { color: var(--text); }
-        .nav-links a.active { color: var(--accent); }
+        .brand { font-family: 'Syne', sans-serif; font-size: 1.4rem; color: #a78bfa; text-decoration: none; }
+        .nav-links a { color: rgba(255,255,255,0.65); text-decoration: none; margin-left: 24px; font-size: .9rem; transition: color .2s; }
+        .nav-links a:hover { color: #ffffff; }
+        .nav-links a.active { color: #a78bfa; font-weight: 600; }
 
         /* ── HERO ── */
         .hero { padding: 48px 40px 32px; max-width: 1200px; margin: 0 auto; }
-        .hero h1 { font-family: 'Syne', sans-serif; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; margin-bottom: 10px; }
-        .hero h1 span { color: var(--accent); }
-        .hero p { color: var(--muted); font-size: 1rem; }
+        .hero h1 { font-family: 'Syne', sans-serif; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; margin-bottom: 10px; color: #ffffff; }
+        .hero h1 span { color: #c4b5fd; }
+        .hero p { color: rgba(255,255,255,0.75); font-size: 1rem; }
 
         /* ── FILTER BAR ── */
         .filter-bar { max-width: 1200px; margin: 0 auto 32px; padding: 0 40px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
         .filter-bar select, .filter-bar input {
-            background: var(--surface); border: 1px solid var(--border); color: var(--text);
+            background: rgba(255,255,255,0.95); border: 1px solid var(--border); color: var(--text);
             padding: 10px 16px; border-radius: 8px; font-family: 'DM Sans', sans-serif;
             font-size: .875rem; cursor: pointer; transition: border-color .2s; outline: none;
         }
         .filter-bar select:focus, .filter-bar input:focus { border-color: var(--accent); }
-        .filter-bar select option { background: var(--surface2); }
+        .filter-bar input::placeholder { color: var(--muted); }
 
         /* ── LAYOUT ── */
         .layout { max-width: 1200px; margin: 0 auto; padding: 0 40px 60px; display: grid; grid-template-columns: 340px 1fr; gap: 28px; align-items: start; }
 
         /* ── CALENDAR ── */
-        .calendar-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; position: sticky; top: 80px; }
+        .calendar-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; position: sticky; top: 80px; box-shadow: 0 4px 24px rgba(60,40,140,0.12); }
         .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
-        .cal-header h2 { font-family: 'Syne', sans-serif; font-size: 1.1rem; }
+        .cal-header h2 { font-family: 'Syne', sans-serif; font-size: 1.1rem; color: var(--text); }
         .cal-nav {
-            background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+            background: var(--surface2); border: 1px solid var(--border); color: var(--accent);
             width: 32px; height: 32px; border-radius: 50%; cursor: pointer;
             display: flex; align-items: center; justify-content: center; font-size: .85rem;
-            transition: background .2s, border-color .2s;
+            transition: background .2s, border-color .2s, color .2s;
         }
-        .cal-nav:hover { background: var(--border); border-color: var(--accent); }
+        .cal-nav:hover { background: var(--accent); color: #ffffff; border-color: var(--accent); }
         .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-        .cal-dow { text-align: center; font-size: .7rem; color: var(--muted); font-weight: 500; padding: 6px 0; text-transform: uppercase; letter-spacing: .06em; }
+        .cal-dow { text-align: center; font-size: .7rem; color: var(--muted); font-weight: 600; padding: 6px 0; text-transform: uppercase; letter-spacing: .06em; }
         .cal-day {
             aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
             border-radius: 8px; font-size: .85rem; cursor: pointer; position: relative;
             transition: background .15s, color .15s; border: 1px solid transparent;
+            color: var(--text);
         }
         .cal-day:hover:not(.empty):not(.past) { background: var(--surface2); border-color: var(--border); }
-        .cal-day.has-classes::after { content: ''; position: absolute; bottom: 4px; width: 4px; height: 4px; background: var(--accent); border-radius: 50%; }
-        .cal-day.selected { background: var(--accent) !important; color: #0e0f13 !important; font-weight: 600; border-color: var(--accent); }
-        .cal-day.today { border-color: var(--accent2); color: var(--accent2); }
+        .cal-day.has-classes::after { content: ''; position: absolute; bottom: 4px; width: 5px; height: 5px; background: var(--accent); border-radius: 50%; }
+        .cal-day.selected { background: var(--accent) !important; color: #ffffff !important; font-weight: 600; border-color: var(--accent); }
+        .cal-day.today { border-color: var(--accent2); color: var(--accent); font-weight: 600; }
         .cal-day.past { color: var(--muted); cursor: default; opacity: .45; }
         .cal-day.empty { cursor: default; }
         .cal-legend { display: flex; gap: 16px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); font-size: .75rem; color: var(--muted); }
         .cal-legend span { display: flex; align-items: center; gap: 6px; }
         .dot { width: 8px; height: 8px; border-radius: 50%; }
         .dot.green { background: var(--accent); }
-        .dot.teal { background: var(--accent2); }
+        .dot.teal  { background: var(--accent2); }
 
         /* ── SLOTS ── */
         .slots-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-        .slots-header h2 { font-family: 'Syne', sans-serif; font-size: 1.3rem; }
-        .slots-date-label { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 14px; font-size: .8rem; color: var(--muted); }
-        .state-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 60px 40px; text-align: center; }
-        .state-box i { font-size: 2.5rem; color: var(--muted); margin-bottom: 16px; display: block; opacity: .4; }
+        .slots-header h2 { font-family: 'Syne', sans-serif; font-size: 1.3rem; color: #ffffff; }
+        .slots-date-label { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; padding: 6px 14px; font-size: .8rem; color: #ffffff; }
+        .state-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 60px 40px; text-align: center; box-shadow: 0 4px 24px rgba(60,40,140,0.10); }
+        .state-box i { font-size: 2.5rem; color: var(--accent2); margin-bottom: 16px; display: block; opacity: .5; }
         .state-box p { color: var(--muted); font-size: .95rem; }
         .slots-list { display: flex; flex-direction: column; gap: 14px; }
         .slot-card {
             background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
             padding: 22px 24px; display: grid; grid-template-columns: 1fr auto; gap: 12px;
-            align-items: center; transition: border-color .2s, transform .15s;
+            align-items: center; transition: border-color .2s, transform .15s, box-shadow .15s;
             animation: slideIn .25s ease both;
+            box-shadow: 0 2px 12px rgba(60,40,140,0.08);
         }
-        .slot-card:hover { transform: translateY(-2px); }
+        .slot-card:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(60,40,140,0.15); }
         .slot-card.available { border-left: 3px solid var(--accent); }
-        .slot-card.full { border-left: 3px solid var(--muted); opacity: .6; }
+        .slot-card.full { border-left: 3px solid var(--muted); opacity: .65; }
         @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        .slot-title { font-family: 'Syne', sans-serif; font-size: 1rem; margin-bottom: 6px; }
+        .slot-title { font-family: 'Syne', sans-serif; font-size: 1rem; margin-bottom: 6px; color: var(--text); }
         .slot-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: .8rem; color: var(--muted); }
         .slot-meta span { display: flex; align-items: center; gap: 5px; }
-        .slot-meta i { font-size: .75rem; }
+        .slot-meta i { font-size: .75rem; color: var(--accent2); }
         .slot-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
         .badge { font-size: .7rem; padding: 3px 10px; border-radius: 20px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; }
-        .badge.available { background: rgba(200,245,66,.12); color: var(--accent); border: 1px solid rgba(200,245,66,.25); }
-        .badge.full { background: rgba(122,127,148,.12); color: var(--muted); border: 1px solid var(--border); }
-        .badge.limited { background: rgba(255,198,66,.12); color: #ffc642; border: 1px solid rgba(255,198,66,.25); }
+        .badge.available { background: rgba(91,79,207,.10); color: var(--accent); border: 1px solid rgba(91,79,207,.25); }
+        .badge.full      { background: rgba(112,112,160,.10); color: var(--muted); border: 1px solid var(--border); }
+        .badge.limited   { background: rgba(234,179,8,.10); color: #b45309; border: 1px solid rgba(234,179,8,.3); }
         .slot-action { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
         .capacity-ring { text-align: center; font-size: .7rem; color: var(--muted); }
-        .capacity-ring strong { display: block; font-size: 1.1rem; color: var(--text); }
+        .capacity-ring strong { display: block; font-size: 1.1rem; color: var(--accent); }
         .btn-book {
-            background: var(--accent); color: #0e0f13; border: none; padding: 10px 20px;
+            background: var(--accent); color: #ffffff; border: none; padding: 10px 20px;
             border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: .875rem;
-            font-weight: 600; cursor: pointer; transition: opacity .2s, transform .1s; white-space: nowrap;
+            font-weight: 600; cursor: pointer; transition: background .2s, transform .1s; white-space: nowrap;
         }
-        .btn-book:hover { opacity: .88; transform: scale(1.02); }
+        .btn-book:hover { background: #4a3fb8; transform: scale(1.02); }
         .btn-book:disabled { background: var(--surface2); color: var(--muted); cursor: not-allowed; transform: none; }
         .btn-booked {
             background: transparent; color: var(--accent2); border: 1px solid var(--accent2);
@@ -144,7 +152,7 @@ if (isset($_SESSION['alert'])) {
 
         /* ── MODAL ── */
         .modal-overlay {
-            position: fixed; inset: 0; background: rgba(0,0,0,.75); backdrop-filter: blur(4px);
+            position: fixed; inset: 0; background: rgba(26,26,46,.7); backdrop-filter: blur(4px);
             z-index: 500; display: flex; align-items: center; justify-content: center; padding: 20px;
             opacity: 0; pointer-events: none; transition: opacity .2s;
         }
@@ -153,26 +161,28 @@ if (isset($_SESSION['alert'])) {
             background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
             padding: 36px; width: 100%; max-width: 460px;
             transform: translateY(20px); transition: transform .25s;
+            box-shadow: 0 20px 60px rgba(60,40,140,0.25);
         }
         .modal-overlay.open .modal { transform: translateY(0); }
-        .modal h3 { font-family: 'Syne', sans-serif; font-size: 1.25rem; margin-bottom: 6px; }
+        .modal h3 { font-family: 'Syne', sans-serif; font-size: 1.25rem; margin-bottom: 6px; color: var(--text); }
         .modal-meta { color: var(--muted); font-size: .875rem; margin-bottom: 24px; }
         .modal-details { background: var(--surface2); border-radius: 10px; padding: 18px; margin-bottom: 24px; display: flex; flex-direction: column; gap: 10px; }
         .modal-details .row { display: flex; justify-content: space-between; font-size: .875rem; }
         .modal-details .row span:first-child { color: var(--muted); }
+        .modal-details .row span:last-child  { color: var(--text); font-weight: 500; }
         .modal-actions { display: flex; gap: 12px; }
         .btn-cancel-modal {
             flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
             background: transparent; color: var(--muted); font-family: 'DM Sans', sans-serif;
             font-size: .875rem; cursor: pointer; transition: border-color .2s, color .2s;
         }
-        .btn-cancel-modal:hover { border-color: var(--text); color: var(--text); }
+        .btn-cancel-modal:hover { border-color: var(--accent); color: var(--accent); }
         .btn-confirm {
             flex: 2; padding: 12px; border-radius: 8px; border: none; background: var(--accent);
-            color: #0e0f13; font-family: 'DM Sans', sans-serif; font-size: .875rem;
-            font-weight: 600; cursor: pointer; transition: opacity .2s;
+            color: #ffffff; font-family: 'DM Sans', sans-serif; font-size: .875rem;
+            font-weight: 600; cursor: pointer; transition: background .2s;
         }
-        .btn-confirm:hover { opacity: .88; }
+        .btn-confirm:hover { background: #4a3fb8; }
 
         /* ── TOAST ── */
         .toast {
@@ -181,6 +191,7 @@ if (isset($_SESSION['alert'])) {
             font-size: .875rem; display: flex; align-items: center; gap: 10px;
             z-index: 999; transform: translateY(80px); opacity: 0;
             transition: transform .3s, opacity .3s; min-width: 260px;
+            box-shadow: 0 8px 32px rgba(60,40,140,0.18); color: var(--text);
         }
         .toast.show { transform: translateY(0); opacity: 1; }
         .toast.success { border-left: 3px solid var(--accent); }
@@ -204,7 +215,7 @@ if (isset($_SESSION['alert'])) {
 <body>
 
 <?php if ($alert): ?>
-<div id="alertBox" style="background:<?= $alert['type']==='success' ? '#1a2e0a' : '#2e0a0a' ?>;border:1px solid <?= $alert['type']==='success' ? 'var(--accent)' : 'var(--danger)' ?>;color:var(--text);padding:14px 20px;text-align:center;font-size:.9rem;">
+<div id="alertBox" style="background:#eceaf8;border:1px solid #5b4fcf;color:#3b2f8f;padding:14px 20px;text-align:center;font-size:.9rem;">
     <?= htmlspecialchars($alert['message']) ?>
 </div>
 <?php endif; ?>
