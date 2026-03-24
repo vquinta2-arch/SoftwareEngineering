@@ -3,7 +3,7 @@ header('Content-Type: application/json');
 session_start();
 
 // Load .env
-$env = parse_ini_file(dirname(__DIR__) . '/.env');
+$env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
 if (!$env) {
     echo json_encode(['has_conflict' => false, 'error' => 'Failed to load environment']);
     exit;
