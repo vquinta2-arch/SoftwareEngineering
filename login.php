@@ -21,7 +21,7 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 // Note: Password complexity checks belong in registration, not login.
 
 // Load database credentials
-$env = parse_ini_file(dirname(__DIR__) . '/.env');
+$env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
 if (!$env) {
     die("❌ Failed to load .env file");
 }
