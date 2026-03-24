@@ -25,7 +25,7 @@ The landing page serves as the main entry point for users and includes:
 - Glass-morphism design elements (frosted glass cards and buttons)
 - Smooth CSS animations and hover effects
 - Fully responsive design for mobile and desktop
-- Navigation flow: directs users to login Log_In.html), class browsing inventory_page.html), or registration registration.html)
+- Navigation flow: directs users to login Log_In.php), class browsing inventory_page.php), or registration registration.php)
 
 ### Inventory Page (Manage Classes):
 The inventory page serves as a comprehensive class management system for FitAustin. This page allows users to view, add, and drop workout classes across multiple facilities in Austin.
