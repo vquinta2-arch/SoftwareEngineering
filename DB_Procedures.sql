@@ -125,11 +125,13 @@ CREATE PROCEDURE CreateNewClass (
 BEGIN
     DECLARE v_room_capacity INT;
     DECLARE v_conflict_count INT;
+    DECLARE v_instr_start TIME;
+    DECLARE v_instr_end TIME;
     
     START TRANSACTION;
 
-    -- Validate inputs
-    IF p_InstructID IS NULL OR p_FacilityID IS NULL OR p_Class_Date IS NULL OR 
+    -- Validate inputs (p_InstructID is optional for the class, but required for hour checks)
+    IF p_FacilityID IS NULL OR p_Class_Date IS NULL OR 
        p_Class_Start_Time IS NULL OR p_Class_End_Time IS NULL OR p_Capacity IS NULL OR 
        p_Title IS NULL OR p_Description IS NULL THEN
         ROLLBACK;
@@ -166,6 +168,45 @@ BEGIN
     IF p_Class_Date < CURDATE() OR (p_Class_Date = CURDATE() AND p_Class_Start_Time < CURTIME()) THEN
         ROLLBACK;
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Date has already passed.";
+    END IF;
+
+    -- Ensure class doesn't wrap around to the next day
+    IF p_Class_Start_Time >= p_Class_End_Time THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Classes must start & end on the same day.";
+    END IF;
+
+    -- Instructor checks (if one is assigned)
+    IF p_InstructID IS NOT NULL THEN
+        -- Check instructor existence and get hours
+        SELECT Hours_Start_Time, Hours_End_Time 
+        INTO v_instr_start, v_instr_end
+        FROM Instructors 
+        WHERE InstructID = p_InstructID;
+
+        IF v_instr_start IS NULL THEN
+            ROLLBACK;
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Instructor does not exist!";
+        END IF;
+
+        -- Check working hours
+        IF p_Class_Start_Time < v_instr_start OR p_Class_End_Time > v_instr_end THEN
+            ROLLBACK;
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Class time is outside of Instructor's working hours.";
+        END IF;
+
+        -- Check instructor time conflict
+        SELECT COUNT(*) INTO v_conflict_count
+        FROM Classes
+        WHERE InstructID = p_InstructID
+          AND Class_Date = p_Class_Date
+          AND p_Class_Start_Time < Class_End_Time
+          AND p_Class_End_Time > Class_Start_Time;
+
+        IF v_conflict_count > 0 THEN
+            ROLLBACK;
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Instructor has a time conflict with another class.";
+        END IF;
     END IF;
 
     -- Room conflict check
@@ -261,11 +302,13 @@ BEGIN
     JOIN Facilities f ON c.FacilityID = f.FacilityID
     JOIN FacilityRooms fr ON c.FacilityRoomID = fr.FacilityRoomID AND c.FacilityID = fr.FacilityID
     WHERE c.Class_Date < CURDATE();
-
+	
+    SET SQL_SAFE_UPDATES = 0;
     -- 2. Delete the archived records from active Reservations
     DELETE r FROM Reservations r
     JOIN Classes c ON r.ClassID = c.ClassID
     WHERE c.Class_Date < CURDATE();
+    SET SQL_SAFE_UPDATES = 1;
     
     COMMIT;
 END$$
