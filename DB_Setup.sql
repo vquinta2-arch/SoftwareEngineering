@@ -26,7 +26,7 @@ CREATE TABLE Admins(
 	AdminID INT AUTO_INCREMENT NOT NULL,
     UserID INT NOT NULL,
     Hours_Start_Time TIME NOT NULL DEFAULT ("09:00:00"),
-    Hours_End_Time TIME NOT NULL DEFAULT ("05:00:00"),
+    Hours_End_Time TIME NOT NULL DEFAULT ("17:00:00"),
     CONSTRAINT FK_Admin_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID),
     PRIMARY KEY (AdminID, UserID)
 );
@@ -39,7 +39,7 @@ CREATE TABLE Instructors(
     UserID INT NOT NULL,
     Profession NVARCHAR(100) NOT NULL,
     Hours_Start_Time TIME NOT NULL DEFAULT ("09:00:00"),
-    Hours_End_Time TIME NOT NULL DEFAULT ("05:00:00"),
+    Hours_End_Time TIME NOT NULL DEFAULT ("17:00:00"),
     CONSTRAINT FK_Instructors_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID),
     PRIMARY KEY (InstructID, UserID)
 );
@@ -61,7 +61,7 @@ CREATE TABLE FacilityManagers(
     UserID INT NOT NULL,
     FacilityID INT NOT NULL,
     Hours_Start_Time TIME NOT NULL DEFAULT ("09:00:00"),
-    Hours_End_Time TIME NOT NULL DEFAULT ("05:00:00"),
+    Hours_End_Time TIME NOT NULL DEFAULT ("17:00:00"),
     CONSTRAINT FK_FacilityManagers_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID),
     CONSTRAINT FK_FacilityManagerss_FacilityID FOREIGN KEY (FacilityID) REFERENCES Facilities(FacilityID),
     PRIMARY KEY (FacilityManagerID, UserID)
