@@ -1,0 +1,7 @@
+<?php
+
+BOOM
+
+
+echo "BOOM";
+?>
