@@ -5,7 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 function require_login() {
     if (empty($_SESSION['user_id'])) {
-        header('Location: login.html'); // or login page
+        header('Location: login.php'); // or login page
         exit;
     }
 }
