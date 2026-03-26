@@ -14,7 +14,7 @@ if (!$classId) {
     exit;
 }
 
-$env = parse_ini_file(dirname(__DIR__) . '/.env');
+$env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
 if (!$env) {
     echo json_encode(['error' => 'Failed to load .env file']);
     exit;
