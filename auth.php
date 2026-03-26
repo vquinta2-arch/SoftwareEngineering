@@ -14,7 +14,7 @@ function require_user_ids() {
     require_login();
     
     // Load database credentials
-    $env = parse_ini_file(dirname(__DIR__) . '/.env');
+    $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
     if (!$env) {
         http_response_code(500);
         echo 'Database Configuration Error';

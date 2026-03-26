@@ -21,7 +21,7 @@ if (!$firstName || !$lastName || !$email || !$password) {
 $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
 // Load database credentials from .env
-$env = parse_ini_file(dirname(__DIR__) . '/.env');
+$env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
 if (!$env) {
     die("❌ Failed to load .env file");
 }
