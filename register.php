@@ -143,7 +143,7 @@ $conn->close();
     </form>
     <div class="link">
       Have an account?    
-      <a href="login.php">Log In here</a>
+0      <a href="login.php">Log In here</a>
     </div>
   </div>
 
