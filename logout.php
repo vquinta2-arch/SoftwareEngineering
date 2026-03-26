@@ -20,7 +20,7 @@ if (ini_get('session.use_cookies')) {
 session_destroy();
 
 // Redirect to login page
-header('Location: login.html');
+header('Location: login.php');
 exit;
 
 ?>
