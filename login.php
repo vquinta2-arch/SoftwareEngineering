@@ -15,7 +15,7 @@ if (!$email || !$password) {
     $error_message = "❌ Please enter a valid email address.";
 } else {
     // Load database credentials
-    $env = parse_ini_file(dirname(__DIR__) . '/.env');
+    $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
     if (!$env) {
         $error_message = "❌ Failed to load .env file";
     } else {
