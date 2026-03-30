@@ -3,9 +3,12 @@ session_start();
 
 // Require authenticated user; redirect to login if not signed in
 if (!isset($_SESSION['user_id'])) {
-    header('Location: login.html');
+    header('Location: login.php');
     exit;
 }
+
+// Include auth helpers
+include 'auth.php';
 
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
@@ -14,7 +17,7 @@ error_reporting(E_ALL);
 $userId = (int) $_SESSION['user_id'];
 
 // Load database credentials
-$env = parse_ini_file(dirname(__DIR__) . '/.env');
+$env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
 if (!$env) {
     die("Failed to load .env file");
 }
@@ -23,6 +26,15 @@ $conn = new mysqli($env['DB_HOST'], $env['DB_USER'], $env['DB_PASS'], $env['DB_N
 if ($conn->connect_error) {
     die("DB Connection failed: " . $conn->connect_error);
 }
+
+// ─────────────────────────────────────────
+// CHECK IF USER IS A STAFF MEMBER
+// ─────────────────────────────────────────
+// Uses is_staff_member() helper from auth.php to determine if current user has staff privileges
+// This flag enables/disables the "Staff Dashboard" navigation link in the UI
+// Staff roles include: instructors, admins, and facility managers
+// See: profile_actions section in HTML for where this is used
+$isStaffMember = is_staff_member($userId);
 
 // Backward-compatible guard: ensure profile fields exist even on older local DBs
 $requiredProfileColumns = [
@@ -368,6 +380,16 @@ $conn->close();
                     <a href="create_class.php" class="btn btn-primary">
                         <i class="fas fa-plus-circle"></i> Create Class
                     </a>
+                    
+                    <!-- STAFF DASHBOARD LINK - Conditional display for staff members -->
+                    <!-- Shows "Staff Dashboard" link if user has staff privileges (instructor, admin, facility manager) -->
+                    <!-- Navigates to staff_dashboard.php where staff can view/manage classes and schedules -->
+                    <?php if ($isStaffMember): ?>
+                    <a href="staff_dashboard.php" class="btn btn-primary" style="background: linear-gradient(135deg, #48bb78, #38a169); margin-top: 8px;">
+                        <i class="fas fa-chalkboard-user"></i> Staff Dashboard
+                    </a>
+                    <?php endif; ?>
+                    
                     <form method="POST" action="logout.php" style="display:inline;margin-left:8px;">
                         <button type="submit" class="btn btn-secondary">
                             <i class="fas fa-sign-out-alt"></i> Log Out

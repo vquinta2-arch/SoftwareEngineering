@@ -8,7 +8,7 @@ include 'auth.php';
 require_user_ids(); // allow only these user IDs
 
 // Load database credentials from .env
-$env = parse_ini_file(dirname(__DIR__) . '/.env');
+$env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
 if (!$env) {
     die("❌ Failed to load .env file");
 }
@@ -78,7 +78,7 @@ $conn->close();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>View All Users - FitAustin</title>
-    <link rel="stylesheet" href="view_all_users.css">
+    <link rel="stylesheet" href="view_all_reservations.css">
 </head>
 <body>
     <div class="gradient-bg"></div>
