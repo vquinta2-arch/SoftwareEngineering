@@ -1,4 +1,4 @@
-USE FusionFitness;
+USE FitAustin;
 
 DROP PROCEDURE IF EXISTS RegisterForClass;
 DROP PROCEDURE IF EXISTS SearchForClass;
