@@ -1,47 +1,69 @@
-USE FusionFitness;
+USE FitAustin;
 
-# Passwords not hashed: default1, turducken, missingPers0ns, w@lk1ngs!
-# In Order:
-# $2y$10$Qb9al0sSn6bdH37zxuuZ8.BHvO20Zac7MMHr9Y5gNW0XZLTSqclo2
-# $2y$10$ckof7pwGDhRAXBQUMfd4pe8Of6JXj5NxP3X4PNCdN3vemh.diqyPq
-# $2y$10$WfqoFNZklPAtdhLirfihueFz8DWEubV8Bke3FEmZxd3hqG4okuaSG
-# $2y$10$8FpFlZbhmrpvD8Twarbdv.8tJxrKpkmAnyoWKsJXnzHlxq/nK3fW6
-
--- create a default user, 3 instructor users, and 3 facility manager users, done manually because of password hashing.
-  
 -- INSERT INTO Users (First_Name, Last_Name, Date_of_Birth, Phone_Number, Email, User_Password) VALUES
--- Regular user (will register for all classes)
--- ('Default', 'User', '2000-05-12', '512-555-0001', 'default@gmail.com', 'def@ult123'),
+-- Regular user
+-- ('Ethan', 'Moyer', '2005-07-25', '512-555-0001', 'emoyer1@stedwards.edu', 'D3f@ult_Us3r_1!'),
 
 -- Instructors
--- ('Alice', 'Green', '1990-03-10', '512-555-0002', 'alice@gmail.com', 'gR33nD@y!'),
--- ('Bob', 'Jenkins', '1985-07-21', '512-555-0003', 'bob@gmail.com', 'LER000Y!4'),
--- ('Carol', 'Strength', '1992-11-04', '512-555-0004', 'carol@gmail.com', 'P@tr1ckSt@r.'),
+-- ('Alice', 'Green', '1990-03-10', '512-555-0002', 'alice@fitaustin.com', 'Al1c3_Gr33n_2026!'),
+-- ('Bob', 'Jenkins', '1985-07-21', '512-555-0003', 'bob@fitaustin.com', 'B0b_J3nk1ns_2026!'),
+-- ('Carol', 'Strength', '1992-11-04', '512-555-0004', 'carol@fitaustin.com', 'C@r0l_Str3ngth_2026!'),
 
 -- Facility Managers	
--- ('Dave', 'Smith', '1980-01-15', '512-555-0005', 'dave@fusion.com', 'F0rmula1Rul3z.'),
--- ('Eve', 'Riley', '1983-09-18', '512-555-0006', 'eve@fusion.com', 'B3nj@min01232003'),	
--- ('Frank', 'Jones', '1978-06-30', '512-555-0007', 'frank@fusion.com', 'Gr1ll	&R0ck@!');
+-- ('Dave', 'Smith', '1980-01-15', '512-555-0005', 'dave@fitaustin.com', 'D@v3_5m1th_2026!'),
+-- ('Eve', 'Riley', '1983-09-18', '512-555-0006', 'eve@fitaustin.com', 'Ev3_R1l3y_2026!'),	
+-- ('Frank', 'Jones', '1978-06-30', '512-555-0007', 'frank@fitaustin.com', 'Fr@nk_J0n3s_2026!'),
 
--- create 3 instructors
+-- New Instructors
+-- ('Grace', 'Hopper', '1995-12-09', '512-555-0008', 'grace@fitaustin.com', 'Gr@c3H0pp3r!'),
+-- ('Hank', 'Pym', '1988-01-15', '512-555-0009', 'hank@fitaustin.com', 'H@nkPym2026!'),
+-- ('Ivy', 'Isley', '1993-05-20', '512-555-0010', 'ivy@fitaustin.com', 'IvyI5l3y_Pl@nt!'),
+
+-- New Facility Managers
+-- ('Jack', 'Sparrow', '1980-06-09', '512-555-0011', 'jack@fitaustin.com', 'J@ck5p@rr0w_1!'),
+-- ('Kara', 'Zor-El', '1996-09-22', '512-555-0012', 'kara@fitaustin.com', 'K@r@Z0r_El_1!'),
+-- ('Lex', 'Luthor', '1985-04-10', '512-555-0013', 'lex@fitaustin.com', 'L3xLuth0r_2026!'),
+
+-- New Admins
+-- ('Max', 'Rockatansky', '1979-05-14', '512-555-0014', 'max@fitaustin.com', 'M@dm@x_R0ckatansky1!'),
+-- ('Nina', 'Williams', '1988-02-18', '512-555-0015', 'nina@fitaustin.com', 'N1n@W1ll_T3kk3n1!'),
+-- ('Oscar', 'Isaac', '1979-03-09', '512-555-0016', 'oscar@fitaustin.com', '0sc@r_P03_D@m3r0n!');
+
+-- create 6 instructors
 INSERT INTO Instructors (UserID, Profession) VALUES
 (1001, 'Yoga Instructor'),
 (1002, 'HIIT Coach'),
-(1003, 'Strength Trainer');
+(1003, 'Strength Trainer'),
+(1007, 'Pilates Instructor'),
+(1008, 'CrossFit Coach'),
+(1009, 'Zumba Instructor');
 
--- create 3 facilities
+-- create 6 facilities
 INSERT INTO Facilities (Facility_Name, Address, Phone_Number, Facility_Type) VALUES
-("FusionFitness Downtown","123 Main St, Austin, TX 78101","512-555-1234","Gym"),
-("FusionFitness South Congress","1500 S Congress Ave, Austin, TX 78700","512-255-3079","Gym"),
-("FusionFitness North Austin Center","11234 N Lamar Blv, Austin, TX 77361","512-675-3443","Training Center");
+("FitAustin Downtown","123 Main St, Austin, TX 78101","512-555-1234","Gym"),
+("FitAustin South Congress","1500 S Congress Ave, Austin, TX 78700","512-255-3079","Gym"),
+("FitAustin North Austin Center","11234 N Lamar Blv, Austin, TX 77361","512-675-3443","Training Center"),
+("FitAustin West Campus","2500 Rio Grande St, Austin, TX 78705","512-555-5678","Gym"),
+("FitAustin East Side","1100 E 6th St, Austin, TX 78702","512-555-9012","Gym"),
+("FitAustin Mueller","4500 Mueller Blvd, Austin, TX 78723","512-555-3456","Training Center");
 
--- create 3 Facility Managers
+-- create 6 Facility Managers
 INSERT INTO FacilityManagers (UserID, FacilityID) VALUES
 (1004, 1000),
 (1005, 1001),
-(1006, 1002);
+(1006, 1002),
+(1010, 1003),
+(1011, 1004),
+(1012, 1005);
 
--- create 10 Rooms
+-- create 3 Admins
+INSERT INTO Admins (UserID) VALUES
+(1013),
+(1014),
+(1015);
+
+
+-- create 20 Rooms
 INSERT INTO FacilityRooms (FacilityID, Room_Name, Capacity, Description) VALUES
 -- Facility 1000
 (1000, 'Room A', 30, 'Main workout room'),
@@ -59,51 +81,62 @@ INSERT INTO FacilityRooms (FacilityID, Room_Name, Capacity, Description) VALUES
 (1002, 'Room C', 15, 'Private coaching'),
 
 -- Extra room (Facility 1000)
-(1000, 'Room D', 10, 'Personal training');
+(1000, 'Room D', 10, 'Personal training'),
 
--- create 5 prior classes
-INSERT INTO Classes
-(InstructID, FacilityID, FacilityRoomID, Class_Date, Class_Start_Time, Class_End_Time, Capacity, Title, Description)
-VALUES
-(1000, 1000, 1000, '2026-02-09', '08:00', '09:00', 20, 'Morning Yoga', 'Relaxing yoga'),
-(1001, 1001, 1003, '2026-02-10', '10:00', '11:00', 25, 'Spin Basics', 'Beginner spin'),
-(1002, 1002, 1006, '2026-02-11', '12:00', '13:00', 30, 'Strength 101', 'Intro lifting'),
-(1000, 1000, 1001, '2026-02-12', '14:00', '15:00', 20, 'Stretch Flow', 'Flexibility focus'),
-(1001, 1001, 1004, '2026-02-12', '16:00', '17:00', 25, 'HIIT Burn', 'High intensity');
+-- Facility 1003
+(1003, 'Room A', 30, 'Main workout room'),
+(1003, 'Room B', 20, 'Pilates studio'),
+(1003, 'Room C', 25, 'Zumba room'),
 
--- create 10 current classes
-INSERT INTO Classes
-(InstructID, FacilityID, FacilityRoomID, Class_Date, Class_Start_Time, Class_End_Time, Capacity, Title, Description)
-VALUES
-(1002, 1002, 1007, '2026-02-16', '08:00', '09:00', 30, 'Power Lifting', 'Heavy lifts'),
-(1000, 1000, 1002, '2026-02-17', '10:00', '11:00', 20, 'Core Training', 'Abs & stability'),
-(1001, 1001, 1005, '2026-02-18', '11:00', '13:00', 25, 'Spin Advanced', 'High resistance'),
-(1002, 1002, 1008, '2026-02-19', '14:00', '15:00', 30, 'Athletic Conditioning', 'Performance'),
-(1000, 1000, 1009, '2026-02-20', '16:00', '17:00', 10, '1-on-1 Training', 'Personal session'),
-(1001, 1001, 1003, '2026-02-16', '10:00', '11:00', 25,'Endurance Spin', 'Cardio endurance focus'),
-(1002, 1002, 1006, '2026-02-17', '12:00', '13:00', 30,'Strength Circuits', 'Full-body circuit training'),
-(1000, 1000, 1000, '2026-02-18', '14:00', '15:00', 20,'Vinyasa Yoga', 'Flow-based yoga class'),
-(1001, 1001, 1004, '2026-02-19', '16:00', '17:00', 25,'HIIT Express', 'Fast-paced HIIT workout'),
-(1002, 1002, 1007, '2026-02-20', '18:00', '19:00', 30,'Advanced Lifting', 'Progressive overload training');
+-- Facility 1004
+(1004, 'Room A', 40, 'CrossFit area'),
+(1004, 'Room B', 25, 'Lifting platform'),
+(1004, 'Room C', 20, 'Cardio zone'),
 
--- create 3 equipments, one for each facility
+-- Facility 1005
+(1005, 'Room A', 35, 'Main workout room'),
+(1005, 'Room B', 20, 'Yoga studio'),
+(1005, 'Room C', 25, 'Spin room'),
+-- Extra room for new facility
+(1005, 'Room D', 15, 'Recovery lounge');
+
+
+-- create equipment for each facility
 INSERT INTO Equipment (FacilityID, Amount, Equipment_Name, Maintenance_Notes) VALUES
+-- Facility 1000 (Downtown)
 (1000, 10, 'Dumbbells', 'Inspect monthly'),
 (1000, 5, 'Treadmills', 'Lubricate belts'),
+(1000, 3, 'Bench Press', 'Check cable tension'),
 
+-- Facility 1001 (South Congress)
 (1001, 12, 'Kettlebells', 'Check handles'),
 (1001, 8, 'Spin Bikes', 'Tire pressure'),
+(1001, 4, 'Rowing Machines', 'Clean tracks'),
 
+-- Facility 1002 (North Austin)
 (1002, 6, 'Power Racks', 'Bolt inspection'),
-(1002, 15, 'Resistance Bands', 'Replace worn bands');
+(1002, 15, 'Resistance Bands', 'Replace worn bands'),
+(1002, 5, 'Medicine Balls', 'Check for leaks'),
 
--- create 3 Reservations, create 2 more additional past reservations (before Feb 13th), create 10 reservations for week of Feb 16th
-INSERT INTO Reservations (ClassID, UserID)
-SELECT ClassID, 1000
-FROM Classes;
+-- Facility 1003 (West Campus)
+(1003, 20, 'Yoga Mats', 'Sanitize weekly'),
+(1003, 10, 'Pilates Balls', 'Check inflation'),
+(1003, 4, 'Ellipticals', 'Inspect pedals'),
+
+-- Facility 1004 (East Side)
+(1004, 15, 'Bumper Plates', 'Inspect for cracks'),
+(1004, 8, 'Barbells', 'Oil sleeves'),
+(1004, 5, 'Jump Ropes', 'Check cable wear'),
+
+-- Facility 1005 (Mueller)
+(1005, 10, 'Stability Balls', 'Check inflation'),
+(1005, 12, 'Foam Rollers', 'Inspect for dents'),
+(1005, 6, 'TRX Straps', 'Check anchor points');
 
 SELECT * FROM Users;
 SELECT * FROM Instructors;
+SELECT * FROM FacilityManagers;
+SELECT * FROM Admins;
 SELECT * FROM Facilities;
 SELECT * FROM Classes;
 SELECT * FROM Equipment;
