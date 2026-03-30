@@ -149,6 +149,134 @@ function is_instructor($userId = null) {
     return $isInstructor;
 }
 
+/**
+ * REQUIRE STAFF ACCESS - Authorization middleware for staff roles
+ * 
+ * Purpose: Enforces that only instructors, admins, or facility managers can access protected pages
+ * Usage: Call require_staff_access() at the top of staff-only pages
+ * 
+ * Behavior:
+ *   - Calls require_login() first to ensure user is authenticated
+ *   - Checks if user has entry in Instructors, Admins, or FacilityManagers tables
+ *   - Sends 403 Forbidden and exits if user is not in any staff role
+ * 
+ * Example: staff_dashboard.php uses this to allow instructors, admins, and facility managers
+ */
+function require_staff_access() {
+    require_login();
+    
+    // Load database credentials
+    $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
+    if (!$env) {
+        http_response_code(500);
+        echo 'Database Configuration Error';
+        exit;
+    }
+    
+    // Connect to database
+    $conn = new mysqli($env['DB_HOST'], $env['DB_USER'], $env['DB_PASS'], $env['DB_NAME']);
+    if ($conn->connect_error) {
+        http_response_code(500);
+        echo 'Database Connection Error';
+        exit;
+    }
+    
+    $userId = (int)$_SESSION['user_id'];
+    
+    // Check if user is in instructors table
+    $stmt = $conn->prepare("SELECT UserID FROM Instructors WHERE UserID = ? LIMIT 1");
+    $stmt->bind_param("i", $userId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $isInstructor = $result->num_rows > 0;
+    
+    // Check if user is in admins table
+    $stmt = $conn->prepare("SELECT UserID FROM Admins WHERE UserID = ? LIMIT 1");
+    $stmt->bind_param("i", $userId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $isAdmin = $result->num_rows > 0;
+    
+    // Check if user is in facility managers table
+    $stmt = $conn->prepare("SELECT UserID FROM FacilityManagers WHERE UserID = ? LIMIT 1");
+    $stmt->bind_param("i", $userId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $isFacilityManager = $result->num_rows > 0;
+    
+    $stmt->close();
+    $conn->close();
+    
+    // Deny access if not in any staff role
+    if (!$isInstructor && !$isAdmin && !$isFacilityManager) {
+        http_response_code(403);
+        echo 'Staff Access Required';
+        exit;
+    }
+}
+
+/**
+ * IS STAFF MEMBER - Check helper function for staff roles
+ * 
+ * Purpose: Determine if a user (or current user) has any staff role (instructor, admin, facility manager)
+ * Returns: boolean - true if user is in any staff role, false otherwise
+ * 
+ * Usage: Can be used to conditionally show UI elements (e.g., "Staff Dashboard" link)
+ *        Used in profile_dual.php to display staff-only navigation
+ * 
+ * Parameters:
+ *   @param $userId (optional) - UserID to check. If null, uses current session user
+ * 
+ * Example:
+ *   if (is_staff_member($_SESSION['user_id'])) {
+ *       echo '<a href="staff_dashboard.php">Staff Dashboard</a>';
+ *   }
+ */
+function is_staff_member($userId = null) {
+    if ($userId === null) {
+        if (empty($_SESSION['user_id'])) {
+            return false;
+        }
+        $userId = (int)$_SESSION['user_id'];
+    }
+    
+    // Load database credentials
+    $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
+    if (!$env) {
+        return false;
+    }
+    
+    // Connect to database
+    $conn = new mysqli($env['DB_HOST'], $env['DB_USER'], $env['DB_PASS'], $env['DB_NAME']);
+    if ($conn->connect_error) {
+        return false;
+    }
+    
+    // Check all three staff tables
+    $stmt = $conn->prepare("SELECT UserID FROM Instructors WHERE UserID = ? LIMIT 1");
+    $stmt->bind_param("i", $userId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $isInstructor = $result->num_rows > 0;
+    
+    $stmt = $conn->prepare("SELECT UserID FROM Admins WHERE UserID = ? LIMIT 1");
+    $stmt->bind_param("i", $userId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $isAdmin = $result->num_rows > 0;
+    
+    $stmt = $conn->prepare("SELECT UserID FROM FacilityManagers WHERE UserID = ? LIMIT 1");
+    $stmt->bind_param("i", $userId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $isFacilityManager = $result->num_rows > 0;
+    
+    $stmt->close();
+    $conn->close();
+    
+    return $isInstructor || $isAdmin || $isFacilityManager;
+}
+
 // // Check that the logged-in user owns a resource (uses PDO)
 // function require_owner(PDO $pdo, string $table, string $id_field, $id) {
 //     require_login();

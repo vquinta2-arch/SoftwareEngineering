@@ -39,9 +39,14 @@ if ($conn->connect_error) {
 }
 
 // ─────────────────────────────────────────
-// AUTHORIZATION CHECK: Verify user is an instructor
+// AUTHORIZATION CHECK: Verify user has staff access (instructor, admin, or facility manager)
 // ─────────────────────────────────────────
-// Query the Instructors table to ensure this user has instructor privileges
+require_staff_access();
+
+// ─────────────────────────────────────────
+// FETCH INSTRUCTOR PROFILE INFORMATION (for instructors only)
+// ─────────────────────────────────────────
+// Query the Instructors table to get instructor-specific data (only if user is an instructor)
 $instructorStmt = $conn->prepare("SELECT InstructID, Profession, Hours_Start_Time, Hours_End_Time FROM Instructors WHERE UserID = ?");
 $instructorStmt->bind_param("i", $userId);
 $instructorStmt->execute();
@@ -49,15 +54,11 @@ $instructorResult = $instructorStmt->get_result();
 $instructor = $instructorResult->fetch_assoc();
 $instructorStmt->close();
 
-// If user is not an instructor, deny access
-if (!$instructor) {
-    die("Access Denied: You are not registered as an instructor.");
-}
-
-$instructorId = $instructor['InstructID'];
-$profession = $instructor['Profession'];
-$hoursStart = $instructor['Hours_Start_Time'];
-$hoursEnd = $instructor['Hours_End_Time'];
+// Set instructor variables (will be null if user is not an instructor)
+$instructorId = $instructor ? $instructor['InstructID'] : null;
+$profession = $instructor ? $instructor['Profession'] : 'Staff Member';
+$hoursStart = $instructor ? $instructor['Hours_Start_Time'] : '09:00';
+$hoursEnd = $instructor ? $instructor['Hours_End_Time'] : '17:00';
 
 // ─────────────────────────────────────────
 // FETCH INSTRUCTOR PROFILE INFORMATION

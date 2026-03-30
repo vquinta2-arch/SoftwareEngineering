@@ -1,16 +1,18 @@
 <!DOCTYPE html>
-<!-- 
+<!--
      STAFF DASHBOARD DEMO / PREVIEW
-     
+
      Purpose: Static HTML mockup of staff_dashboard.php for UI testing
      This file uses hardcoded sample data to preview the actual dashboard layout
-     
+
      Features:
      - All interactive elements functional (modal, status banner, etc.)
      - Realistic instructor and class data
      - Responsive design testing
      - No database connection required
-     
+
+     Access: Now allows instructors, admins, and facility managers
+     Previous: Only instructors could access (updated for teammate's feedback)
      NOTE: This is for development/testing only. Use staff_dashboard.php in production.
 -->
 <html lang="en">
@@ -37,7 +39,7 @@
                 <h1>Sarah 👋</h1>
                 <p>sarah.davis@fitaustin.com</p>
                 <p class="user-id"><small>Instructor ID: 1002</small></p>
-                <p class="profession"><i class="fas fa-briefcase"></i> Yoga & Pilates Instructor</p>
+                <p class="profession"><i class="fas fa-briefcase"></i> Staff Member</p>
 
                 <div class="profile-actions">
                     <a href="#" class="btn btn-primary">
@@ -421,6 +423,7 @@
             console.log('✓ All interactive elements are functional');
             console.log('✓ Modal system working');
             console.log('✓ Status banner system working');
+            console.log('✓ Now accessible by instructors, admins, and facility managers');
             console.log('✓ This is a demo/preview page for testing');
             console.log('');
             console.log('Try:');

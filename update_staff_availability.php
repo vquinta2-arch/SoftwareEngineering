@@ -32,7 +32,7 @@ error_reporting(E_ALL);
 include 'auth.php';
 
 // Verify user is instructor (die if not)
-require_instructor();
+require_staff_access();
 
 $userId = (int) $_SESSION['user_id'];
 
