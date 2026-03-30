@@ -28,12 +28,13 @@ if ($conn->connect_error) {
 }
 
 // ─────────────────────────────────────────
-// CHECK IF USER IS AN INSTRUCTOR
+// CHECK IF USER IS A STAFF MEMBER
 // ─────────────────────────────────────────
-// Uses is_instructor() helper from auth.php to determine if current user has instructor privileges
+// Uses is_staff_member() helper from auth.php to determine if current user has staff privileges
 // This flag enables/disables the "Staff Dashboard" navigation link in the UI
+// Staff roles include: instructors, admins, and facility managers
 // See: profile_actions section in HTML for where this is used
-$isInstructor = is_instructor($userId);
+$isStaffMember = is_staff_member($userId);
 
 // Backward-compatible guard: ensure profile fields exist even on older local DBs
 $requiredProfileColumns = [
@@ -380,10 +381,10 @@ $conn->close();
                         <i class="fas fa-plus-circle"></i> Create Class
                     </a>
                     
-                    <!-- STAFF DASHBOARD LINK - Conditional display for instructors only -->
-                    <!-- Shows "Staff Dashboard" link if user has instructor privileges -->
-                    <!-- Navigates to staff_dashboard.php where instructors can view/manage their classes -->
-                    <?php if ($isInstructor): ?>
+                    <!-- STAFF DASHBOARD LINK - Conditional display for staff members -->
+                    <!-- Shows "Staff Dashboard" link if user has staff privileges (instructor, admin, facility manager) -->
+                    <!-- Navigates to staff_dashboard.php where staff can view/manage classes and schedules -->
+                    <?php if ($isStaffMember): ?>
                     <a href="staff_dashboard.php" class="btn btn-primary" style="background: linear-gradient(135deg, #48bb78, #38a169); margin-top: 8px;">
                         <i class="fas fa-chalkboard-user"></i> Staff Dashboard
                     </a>
