@@ -15,8 +15,7 @@
  */
 
 // ── Bootstrap ────────────────────────────────────────────────────
-$envPath = dirname(__DIR__) . '/.env';
-$env     = parse_ini_file($envPath);
+$env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
 
 if (!$env) {
     echo "[" . date('Y-m-d H:i:s') . "] ERROR: Could not load .env from {$envPath}\n";
