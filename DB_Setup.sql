@@ -142,3 +142,20 @@ CREATE TABLE Reservation_History(
 	Room_Name NVARCHAR(50) NOT NULL,
     CONSTRAINT FK_Reservation_History_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID)
 );
+
+-- ─────────────────────────────────────────────────────────────────
+-- Sprint 4: Notification tracking table
+-- Prevents the cron job from emailing the same user twice for the same class.
+-- ─────────────────────────────────────────────────────────────────
+ 
+CREATE TABLE IF NOT EXISTS Notifications_Sent (
+    NotificationID INT AUTO_INCREMENT PRIMARY KEY,
+    UserID         INT          NOT NULL,
+    ClassID        INT          NOT NULL,
+    SentAt         DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    NotifType      VARCHAR(20)  NOT NULL DEFAULT 'upcoming',  -- 'upcoming' | 'staff_new_booking'
+    UNIQUE KEY uq_user_class_type (UserID, ClassID, NotifType),
+    FOREIGN KEY (UserID)  REFERENCES Users(UserID)   ON DELETE CASCADE,
+    FOREIGN KEY (ClassID) REFERENCES Classes(ClassID) ON DELETE CASCADE
+);
+
