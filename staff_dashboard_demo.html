@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<!-- 
+     STAFF DASHBOARD DEMO / PREVIEW
+     
+     Purpose: Static HTML mockup of staff_dashboard.php for UI testing
+     This file uses hardcoded sample data to preview the actual dashboard layout
+     
+     Features:
+     - All interactive elements functional (modal, status banner, etc.)
+     - Realistic instructor and class data
+     - Responsive design testing
+     - No database connection required
+     
+     NOTE: This is for development/testing only. Use staff_dashboard.php in production.
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Dashboard - FitAustin (Demo)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="staff_dashboard.css">
+</head>
+<body>
+    <!-- Status Banner - Shows success/error messages -->
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+    
+    <div class="dashboard-wrapper">
+        <!-- LEFT PANEL: Staff Profile + Stats + Availability -->
+        <div class="left-panel">
+            <div class="profile-card">
+                <div class="profile-avatar-wrap">
+                    <!-- Demo avatar with initials -->
+                    <div class="profile-avatar-fallback">SD</div>
+                </div>
+                <h1>Sarah 👋</h1>
+                <p>sarah.davis@fitaustin.com</p>
+                <p class="user-id"><small>Instructor ID: 1002</small></p>
+                <p class="profession"><i class="fas fa-briefcase"></i> Yoga & Pilates Instructor</p>
+
+                <div class="profile-actions">
+                    <a href="#" class="btn btn-primary">
+                        <i class="fas fa-user"></i> My Profile
+                    </a>
+                    <a href="#" class="btn btn-primary">
+                        <i class="fas fa-dumbbell"></i> Browse Classes
+                    </a>
+                    <button type="button" class="btn btn-secondary">
+                        <i class="fas fa-sign-out-alt"></i> Log Out
+                    </button>
+                </div>
+            </div>
+
+            <div class="stats-card">
+                <div class="stat">
+                    <div class="stat-icon"><i class="fas fa-calendar-days"></i></div>
+                    <div class="stat-info">
+                        <h3>8</h3>
+                        <p>Upcoming Classes</p>
+                    </div>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon"><i class="fas fa-users"></i></div>
+                    <div class="stat-info">
+                        <h3>47</h3>
+                        <p>Enrolled Students</p>
+                    </div>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon"><i class="fas fa-briefcase"></i></div>
+                    <div class="stat-info">
+                        <h3>156</h3>
+                        <p>Total Classes</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Availability Management Card -->
+            <div class="availability-card">
+                <div class="availability-header">
+                    <h2><i class="fas fa-clock"></i> Work Hours</h2>
+                </div>
+                <div class="availability-display">
+                    <p><strong>Current Hours:</strong></p>
+                    <p class="hours-range">
+                        <span class="time-start">08:00</span>
+                        <span class="time-separator">→</span>
+                        <span class="time-end">17:00</span>
+                    </p>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="openAvailabilityModal" style="width: 100%; margin-top: 12px;">
+                    <i class="fas fa-edit"></i> Adjust Hours
+                </button>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: Upcoming Classes -->
+        <div class="right-panel">
+            <!-- Today's Classes -->
+            <div class="panel-section">
+                <div class="section-header">
+                    <i class="fas fa-sun"></i>
+                    <h2>Today's Classes</h2>
+                </div>
+                
+                <div class="class-list">
+                    <!-- Today's Class 1 -->
+                    <div class="class-item">
+                        <div class="class-header">
+                            <h3>Morning Power Yoga</h3>
+                            <span class="class-status">6/12 enrolled</span>
+                        </div>
+                        <p><i class="fas fa-building"></i> Downtown Studio • Studio A</p>
+                        <p><i class="far fa-calendar"></i> Mar 30, 2026 at 8:00 AM - 9:00 AM</p>
+                        
+                        <!-- Students enrolled in this class -->
+                        <div class="students-section">
+                            <p class="students-title">Enrolled Students:</p>
+                            <div class="students-list">
+                                <div class="student-item">
+                                    <span class="student-name">John Smith</span>
+                                    <span class="student-email">john.smith@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Emily Zhang</span>
+                                    <span class="student-email">emily.z@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Marcus Johnson</span>
+                                    <span class="student-email">m.johnson@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Rachel Green</span>
+                                    <span class="student-email">r.green@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">David Lee</span>
+                                    <span class="student-email">d.lee@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Amanda Torres</span>
+                                    <span class="student-email">a.torres@email.com</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Today's Class 2 -->
+                    <div class="class-item">
+                        <div class="class-header">
+                            <h3>Evening Pilates Core</h3>
+                            <span class="class-status">8/15 enrolled</span>
+                        </div>
+                        <p><i class="fas fa-building"></i> South Congress Gym • Studio B</p>
+                        <p><i class="far fa-calendar"></i> Mar 30, 2026 at 5:00 PM - 6:00 PM</p>
+                        
+                        <div class="students-section">
+                            <p class="students-title">Enrolled Students:</p>
+                            <div class="students-list">
+                                <div class="student-item">
+                                    <span class="student-name">Lisa Wong</span>
+                                    <span class="student-email">lisa.w@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Kevin Brown</span>
+                                    <span class="student-email">k.brown@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Patricia Miller</span>
+                                    <span class="student-email">p.miller@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">James Rodriguez</span>
+                                    <span class="student-email">j.rodriguez@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Sarah Anderson</span>
+                                    <span class="student-email">s.anderson@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Robert Davis</span>
+                                    <span class="student-email">r.davis@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Jennifer Martin</span>
+                                    <span class="student-email">j.martin@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Michael Garcia</span>
+                                    <span class="student-email">m.garcia@email.com</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upcoming Classes -->
+            <div class="panel-section">
+                <div class="section-header">
+                    <i class="fas fa-calendar-check"></i>
+                    <h2>Upcoming Classes</h2>
+                </div>
+                
+                <div class="class-list">
+                    <!-- Upcoming Class 1 -->
+                    <div class="class-item">
+                        <div class="class-header">
+                            <h3>Power Yoga Flow</h3>
+                            <span class="class-status">5/20 enrolled</span>
+                        </div>
+                        <p><i class="fas fa-building"></i> Downtown Studio • Studio A</p>
+                        <p><i class="far fa-calendar"></i> Mar 31, 2026 at 9:00 AM - 10:00 AM</p>
+                        
+                        <div class="students-section">
+                            <p class="students-title">Enrolled Students:</p>
+                            <div class="students-list">
+                                <div class="student-item">
+                                    <span class="student-name">Chris Wilson</span>
+                                    <span class="student-email">c.wilson@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Diana Chen</span>
+                                    <span class="student-email">d.chen@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Paul Taylor</span>
+                                    <span class="student-email">p.taylor@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Nicole Lopez</span>
+                                    <span class="student-email">n.lopez@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Brandon Martinez</span>
+                                    <span class="student-email">b.martinez@email.com</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Upcoming Class 2 -->
+                    <div class="class-item">
+                        <div class="class-header">
+                            <h3>Gentle Stretching & Breathing</h3>
+                            <span class="class-status">4/10 enrolled</span>
+                        </div>
+                        <p><i class="fas fa-building"></i> North Austin Center • Wellness Room</p>
+                        <p><i class="far fa-calendar"></i> Apr 1, 2026 at 6:00 PM - 7:00 PM</p>
+                        
+                        <div class="students-section">
+                            <p class="students-title">Enrolled Students:</p>
+                            <div class="students-list">
+                                <div class="student-item">
+                                    <span class="student-name">Victoria Thompson</span>
+                                    <span class="student-email">v.thompson@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Xavier Clark</span>
+                                    <span class="student-email">x.clark@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Yolanda Harris</span>
+                                    <span class="student-email">y.harris@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Zachary White</span>
+                                    <span class="student-email">z.white@email.com</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Upcoming Class 3 -->
+                    <div class="class-item">
+                        <div class="class-header">
+                            <h3>Restorative Yoga</h3>
+                            <span class="class-status">3/12 enrolled</span>
+                        </div>
+                        <p><i class="fas fa-building"></i> South Congress Gym • Studio C</p>
+                        <p><i class="far fa-calendar"></i> Apr 2, 2026 at 7:00 AM - 8:00 AM</p>
+                        
+                        <div class="students-section">
+                            <p class="students-title">Enrolled Students:</p>
+                            <div class="students-list">
+                                <div class="student-item">
+                                    <span class="student-name">Alice Johnson</span>
+                                    <span class="student-email">a.johnson@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Brian King</span>
+                                    <span class="student-email">b.king@email.com</span>
+                                </div>
+                                <div class="student-item">
+                                    <span class="student-name">Catherine Scott</span>
+                                    <span class="student-email">c.scott@email.com</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Availability Management Modal -->
+    <div id="availabilityModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-clock"></i> Update Work Hours</h2>
+                <button class="modal-close" id="closeAvailabilityModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-info">Adjust your available hours. Note: You cannot set hours that would invalidate existing reservations.</p>
+                <form id="availabilityForm">
+                    <div class="form-group">
+                        <label for="startTime">Start Time</label>
+                        <input type="time" id="startTime" name="start_time" value="08:00" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="endTime">End Time</label>
+                        <input type="time" id="endTime" name="end_time" value="17:00" required>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" id="cancelAvailabilityBtn">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Update Hours</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * DEMO PAGE INTERACTIVE FEATURES TEST
+         * 
+         * All interactive elements work without a backend
+         * Use this page to test UI/UX before backend connection
+         */
+
+        // ═══════════════════════════════════════════════════════════
+        // MODAL DIALOG MANAGEMENT
+        // ═══════════════════════════════════════════════════════════
+        const modal = document.getElementById('availabilityModal');
+        const openBtn = document.getElementById('openAvailabilityModal');
+        const closeBtn = document.getElementById('closeAvailabilityModal');
+        const cancelBtn = document.getElementById('cancelAvailabilityBtn');
+        const form = document.getElementById('availabilityForm');
+
+        // Open modal
+        openBtn.addEventListener('click', () => {
+            modal.style.display = 'flex';
+            console.log('✓ Modal opened');
+        });
+
+        // Close modal (X button)
+        closeBtn.addEventListener('click', () => {
+            modal.style.display = 'none';
+            console.log('✓ Modal closed (X button)');
+        });
+
+        // Close modal (Cancel button)
+        cancelBtn.addEventListener('click', () => {
+            modal.style.display = 'none';
+            console.log('✓ Modal closed (Cancel button)');
+        });
+
+        // Close modal (click outside)
+        window.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                modal.style.display = 'none';
+                console.log('✓ Modal closed (clicked outside)');
+            }
+        });
+
+        // Form submission - show demo success message
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            
+            modal.style.display = 'none';
+            showStatusBanner('hours_updated');
+            console.log(`✓ Form submitted: ${startTime} - ${endTime}`);
+        });
+
+        // ═══════════════════════════════════════════════════════════
+        // STATUS BANNER NOTIFICATION SYSTEM
+        // ═══════════════════════════════════════════════════════════
+        function showStatusBanner(statusCode) {
+            const banner = document.getElementById('statusBanner');
+            
+            // Message definitions
+            const messages = {
+                'hours_updated': { text: '✓ Work hours updated successfully', type: 'success' },
+                'hours_error': { text: '✗ Failed to update work hours', type: 'error' },
+                'hours_conflict': { text: '✗ Cannot update hours: would conflict with existing classes', type: 'error' },
+                'error': { text: '✗ An error occurred', type: 'error' }
+            };
+            
+            const data = messages[statusCode];
+            if (data) {
+                banner.textContent = data.text;
+                banner.className = `status-banner is-visible is-${data.type}`;
+                
+                // Auto-hide after 4 seconds
+                setTimeout(() => {
+                    banner.classList.remove('is-visible');
+                }, 4000);
+            }
+        }
+
+        // Demo: Show random test messages on page load for testing
+        window.addEventListener('load', () => {
+            console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+            console.log('Staff Dashboard Demo Page Loaded');
+            console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+            console.log('✓ All interactive elements are functional');
+            console.log('✓ Modal system working');
+            console.log('✓ Status banner system working');
+            console.log('✓ This is a demo/preview page for testing');
+            console.log('');
+            console.log('Try:');
+            console.log('  1. Click "Adjust Hours" button');
+            console.log('  2. Close modal (X, Cancel, or click outside)');
+            console.log('  3. Submit form to see success message');
+            console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+        });
+    </script>
+</body>
+</html>
