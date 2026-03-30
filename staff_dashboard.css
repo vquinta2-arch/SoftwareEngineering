@@ -1,6 +1,27 @@
-/* STAFF DASHBOARD STYLESHEET */
+/**
+ * STAFF DASHBOARD STYLESHEET
+ * 
+ * Purpose: Styling for the instructor staff dashboard (staff_dashboard.php)
+ * Provides professional, responsive design matching FitAustin branding
+ * 
+ * Layout Structure:
+ *   - LEFT PANEL (350px):  Profile card, statistics, work hours management
+ *   - RIGHT PANEL (flex):  Class listings (today's/upcoming) with student rosters
+ * 
+ * Features:
+ *   - Gradient backgrounds (purple theme)
+ *   - Smooth animations and transitions
+ *   - Modal dialog for hours adjustment
+ *   - Status banner for notifications
+ *   - Fully responsive (desktop, tablet, mobile)
+ *   - Accessible color contrast and semantic HTML
+ * 
+ * Color Variables: Primary (#667eea), Secondary (#764ba2), Success (#48bb78), Error (#f56565), etc.
+ * Breakpoints: 1024px (tablet), 768px (mobile), 480px (small mobile)
+ */
 
 :root {
+    /* Color Palette - Keep synchronized with profile_dual.css for consistency */
     --primary-color: #667eea;
     --secondary-color: #764ba2;
     --accent-color: #f093fb;
@@ -27,6 +48,9 @@ body {
     padding: 20px;
 }
 
+/* ─────────────────────────────────────── */
+/* MAIN LAYOUT - Two-column dashboard grid */
+/* ─────────────────────────────────────── */
 .dashboard-wrapper {
     max-width: 1400px;
     margin: 0 auto;
@@ -455,7 +479,12 @@ body {
     text-decoration: underline;
 }
 
-/* STATUS BANNER */
+/* ─────────────────────────────────────── */
+/* STATUS BANNER - Notification system   */
+/* ─────────────────────────────────────── */
+/* Appears at top of page with success/error/warning messages
+   Transitions in from top, auto-hides after 4 seconds (via JavaScript)
+   Used for: Hours updated, conflicts detected, etc. */
 .status-banner {
     position: fixed;
     top: 20px;
@@ -490,7 +519,13 @@ body {
     color: white;
 }
 
-/* MODAL */
+/* ─────────────────────────────────────── */
+/* MODAL DIALOG - Work hours adjustment   */
+/* ─────────────────────────────────────── */
+/* Popup dialog for editing instructor work hours
+   Features: semi-transparent overlay, smooth animations, close button, form inside
+   Controlled via JavaScript: opens on "Adjust Hours" button, closes on X/Cancel/overlay click
+   JavaScript: staff_dashboard.php script section handles modal show/hide logic */
 .modal {
     position: fixed;
     top: 0;

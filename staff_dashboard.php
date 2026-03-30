@@ -1,4 +1,17 @@
 <?php
+/**
+ * STAFF DASHBOARD - Instructor View
+ * 
+ * Purpose: Provides a comprehensive dashboard for instructors to:
+ *   - View upcoming classes they're teaching
+ *   - See enrolled students for each class
+ *   - Manage their work hours/availability
+ *   - Access class statistics
+ * 
+ * Access: Only instructors (verified via Instructors table)
+ * Sprint Feature: Staff Management (20 points)
+ */
+
 session_start();
 
 // Require authenticated user; redirect to login if not signed in
@@ -13,18 +26,22 @@ error_reporting(E_ALL);
 // Use authenticated user from session
 $userId = (int) $_SESSION['user_id'];
 
-// Load database credentials
+// Load database credentials from .env file
 $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
 if (!$env) {
     die("Failed to load .env file");
 }
 
+// Establish database connection
 $conn = new mysqli($env['DB_HOST'], $env['DB_USER'], $env['DB_PASS'], $env['DB_NAME']);
 if ($conn->connect_error) {
     die("DB Connection failed: " . $conn->connect_error);
 }
 
-// Check if user is an instructor
+// ─────────────────────────────────────────
+// AUTHORIZATION CHECK: Verify user is an instructor
+// ─────────────────────────────────────────
+// Query the Instructors table to ensure this user has instructor privileges
 $instructorStmt = $conn->prepare("SELECT InstructID, Profession, Hours_Start_Time, Hours_End_Time FROM Instructors WHERE UserID = ?");
 $instructorStmt->bind_param("i", $userId);
 $instructorStmt->execute();
@@ -32,6 +49,7 @@ $instructorResult = $instructorStmt->get_result();
 $instructor = $instructorResult->fetch_assoc();
 $instructorStmt->close();
 
+// If user is not an instructor, deny access
 if (!$instructor) {
     die("Access Denied: You are not registered as an instructor.");
 }
@@ -41,7 +59,10 @@ $profession = $instructor['Profession'];
 $hoursStart = $instructor['Hours_Start_Time'];
 $hoursEnd = $instructor['Hours_End_Time'];
 
-// Get user info
+// ─────────────────────────────────────────
+// FETCH INSTRUCTOR PROFILE INFORMATION
+// ─────────────────────────────────────────
+// Get user details (name, email, bio, profile photo) for display on dashboard
 $userStmt = $conn->prepare("SELECT First_Name, Last_Name, Email, Profile_Bio, Profile_Photo_Path FROM Users WHERE UserID = ?");
 $userStmt->bind_param("i", $userId);
 $userStmt->execute();
@@ -53,19 +74,26 @@ if (!$user) {
     die("User not found");
 }
 
+// Generate user initials for avatar fallback (e.g., "JD" for John Doe)
 $initials = strtoupper(substr($user['First_Name'] ?? 'U', 0, 1) . substr($user['Last_Name'] ?? '', 0, 1));
 $profilePhotoUrl = '';
 
+// Verify profile photo exists and construct accessible URL
 if (!empty($user['Profile_Photo_Path'])) {
     $candidatePhotoPath = str_replace('\\', '/', $user['Profile_Photo_Path']);
     $absolutePhotoPath = __DIR__ . '/' . $candidatePhotoPath;
 
+    // Only display photos from the profile_photos directory for security
     if (strpos($candidatePhotoPath, 'uploads/profile_photos/') === 0 && file_exists($absolutePhotoPath)) {
         $profilePhotoUrl = $candidatePhotoPath . '?v=' . filemtime($absolutePhotoPath);
     }
 }
 
-// Get upcoming classes taught by this instructor
+// ─────────────────────────────────────────
+// FETCH UPCOMING CLASSES
+// ─────────────────────────────────────────
+// Retrieve all future classes taught by this instructor with enrollment data
+// Uses NOW() to exclude past classes and groups by ClassID to avoid duplicates
 $upcomingStmt = $conn->prepare(
     "SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, 
             f.Facility_Name, fr.Room_Name, c.Capacity,
@@ -85,8 +113,9 @@ $todayClasses = [];
 $futureClasses = [];
 $today = new DateTime('today');
 
+// Process each class and categorize as today's or future
 while ($row = $upcomingResult->fetch_assoc()) {
-    // Format dates for display
+    // Format dates for user-friendly display (converts database format to readable format)
     $date = DateTime::createFromFormat('Y-m-d H:i:s', $row['Class_Date'] . ' ' . $row['Class_Start_Time']);
     $endTime = DateTime::createFromFormat('Y-m-d H:i:s', $row['Class_Date'] . ' ' . $row['Class_End_Time']);
     if ($date && $endTime) {
@@ -97,7 +126,7 @@ while ($row = $upcomingResult->fetch_assoc()) {
         $row['formatted_time'] = $row['Class_Start_Time'] . ' - ' . $row['Class_End_Time'];
     }
     
-    // Categorize by today vs future
+    // Separate today's classes from future classes for better UX
     $classDay = DateTime::createFromFormat('Y-m-d', $row['Class_Date']);
     if ($classDay && $classDay->format('Y-m-d') === $today->format('Y-m-d')) {
         $todayClasses[] = $row;
@@ -107,7 +136,11 @@ while ($row = $upcomingResult->fetch_assoc()) {
 }
 $upcomingStmt->close();
 
-// Get student reservations for upcoming classes (for detailed view)
+// ─────────────────────────────────────────
+// FETCH ENROLLED STUDENTS FOR EACH CLASS
+// ─────────────────────────────────────────
+// Build a lookup array: ClassID => [array of enrolled students]
+// This allows efficient display of student rosters without multiple queries in the template
 $studentReservationsStmt = $conn->prepare(
     "SELECT DISTINCT r.ClassID, r.UserID, u.First_Name, u.Last_Name, u.Email
      FROM Reservations r
@@ -121,6 +154,7 @@ $studentReservationsStmt->execute();
 $studentReservationsResult = $studentReservationsStmt->get_result();
 $studentReservations = [];
 
+// Organize students by ClassID for easy template access
 while ($row = $studentReservationsResult->fetch_assoc()) {
     $classId = $row['ClassID'];
     if (!isset($studentReservations[$classId])) {
@@ -130,7 +164,11 @@ while ($row = $studentReservationsResult->fetch_assoc()) {
 }
 $studentReservationsStmt->close();
 
-// Count total classes taught
+// ─────────────────────────────────────────
+// CALCULATE STATISTICS FOR DASHBOARD CARDS
+// ─────────────────────────────────────────
+
+// Total classes taught (lifetime count for this instructor)
 $countClassesStmt = $conn->prepare("
     SELECT COUNT(*) as TotalClasses
     FROM Classes
@@ -143,7 +181,7 @@ $countClassesRow = $countClassesResult->fetch_assoc();
 $totalClasses = $countClassesRow['TotalClasses'];
 $countClassesStmt->close();
 
-// Count total students across all upcoming classes
+// Total unique students enrolled in upcoming classes
 $countStudentsStmt = $conn->prepare("
     SELECT COUNT(DISTINCT r.UserID) as TotalStudents
     FROM Reservations r
@@ -157,8 +195,20 @@ $countStudentsRow = $countStudentsResult->fetch_assoc();
 $totalStudents = $countStudentsRow['TotalStudents'];
 $countStudentsStmt->close();
 
+// Close database connection - all data fetching complete
 $conn->close();
 ?>
+<!DOCTYPE html>
+<!-- 
+     STAFF DASHBOARD HTML TEMPLATE
+     
+     Two-panel layout:
+     LEFT PANEL:  Profile card, statistics (upcoming classes, enrolled students, total classes), work hours management
+     RIGHT PANEL: Today's classes, upcoming classes with enrolled student rosters
+     
+     Modal dialog for updating work hours with validation
+     Status banner for operation feedback (success/error messages)
+-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -367,38 +417,62 @@ $conn->close();
     </div>
 
     <script>
-        // Modal functionality
+        /**
+         * MODAL DIALOG MANAGEMENT - Work Hours Editor
+         * 
+         * Handles user interactions with the availability (work hours) management modal:
+         * - Opening modal when "Adjust Hours" button is clicked
+         * - Closing modal via X button, Cancel button, or clicking outside the modal
+         * - Form submission sends data to update_staff_availability.php
+         */
+        
+        // Get modal and button elements
         const modal = document.getElementById('availabilityModal');
         const openBtn = document.getElementById('openAvailabilityModal');
         const closeBtn = document.getElementById('closeAvailabilityModal');
         const cancelBtn = document.getElementById('cancelAvailabilityBtn');
 
+        // Open modal when "Adjust Hours" button clicked
         openBtn.addEventListener('click', () => {
             modal.style.display = 'flex';
         });
 
+        // Close modal when X button clicked
         closeBtn.addEventListener('click', () => {
             modal.style.display = 'none';
         });
 
+        // Close modal when Cancel button clicked
         cancelBtn.addEventListener('click', () => {
             modal.style.display = 'none';
         });
 
+        // Close modal when user clicks outside the dialog box (on the overlay)
         window.addEventListener('click', (event) => {
             if (event.target === modal) {
                 modal.style.display = 'none';
             }
         });
 
-        // Status banner functionality
+        /**
+         * STATUS BANNER NOTIFICATION SYSTEM
+         * 
+         * Displays success/error messages after user actions (e.g., updating hours)
+         * Messages are triggered by URL parameters (?status=hours_updated)
+         * Banner auto-hides after 4 seconds
+         * Cleans URL after displaying message for clean history
+         */
         function showStatusBanner() {
+            // Read status parameter from URL (set by update_staff_availability.php via redirect)
             const urlParams = new URLSearchParams(window.location.search);
             const status = urlParams.get('status');
             
+            // Exit early if no status parameter
             if (!status) return;
             
             const banner = document.getElementById('statusBanner');
+            
+            // Map status codes to user-friendly messages and styling
             const messages = {
                 'hours_updated': { text: '✓ Work hours updated successfully', type: 'success' },
                 'hours_error': { text: '✗ Failed to update work hours', type: 'error' },
@@ -406,15 +480,19 @@ $conn->close();
                 'error': { text: '✗ An error occurred', type: 'error' }
             };
             
+            // Display the appropriate message if status code exists
             const data = messages[status];
             if (data) {
                 banner.textContent = data.text;
+                // Apply CSS classes for styling (is-success, is-error, etc.)
                 banner.className = `status-banner is-visible is-${data.type}`;
                 
+                // Auto-hide banner after 4 seconds for better UX
                 setTimeout(() => {
                     banner.classList.remove('is-visible');
                 }, 4000);
                 
+                // Clean URL by removing status parameter (no page reload)
                 window.history.replaceState({}, document.title, window.location.pathname);
             }
         }
