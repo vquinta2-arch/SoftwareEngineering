@@ -59,7 +59,7 @@ document.getElementById("registerForm").addEventListener("submit", function (e) 
 
   // Password validation regex
   // At least 8 chars, one number, one special character
-  const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/;
+  const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[^a-zA-Z\d\s]).{8,}$/;
 
   if (!emailRegex.test(email)) {
     error.textContent = "Please enter a valid email address.";
