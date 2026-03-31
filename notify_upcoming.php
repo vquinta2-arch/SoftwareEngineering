@@ -218,7 +218,7 @@ function buildUserReminderEmail(
         <div class="row">👤 <strong>Instructor:</strong> {$instructor}</div>
       </div>
       <div class="cta">
-        <a href="http://165.227.0.86/Sprint4/profile_dual.php">View My Schedule</a>
+        <a href="profile_dual.php">View My Schedule</a>
       </div>
     </div>
     <div class="footer">
