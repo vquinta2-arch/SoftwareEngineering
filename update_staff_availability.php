@@ -18,6 +18,7 @@
  */
 
 session_start();
+include 'auth.php';
 
 // Require authenticated user
 if (!isset($_SESSION['user_id'])) {
