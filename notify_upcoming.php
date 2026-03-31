@@ -18,7 +18,7 @@
 $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
 
 if (!$env) {
-    echo "[" . date('Y-m-d H:i:s') . "] ERROR: Could not load .env from {$envPath}\n";
+    echo "[" . date('Y-m-d H:i:s') . "] ERROR: Could not load .env\n";
     exit(1);
 }
 
@@ -218,7 +218,7 @@ function buildUserReminderEmail(
         <div class="row">👤 <strong>Instructor:</strong> {$instructor}</div>
       </div>
       <div class="cta">
-        <a href="http://165.227.0.86/Sprint3/profile_dual.php">View My Schedule</a>
+        <a href="http://165.227.0.86/Sprint4/profile_dual.php">View My Schedule</a>
       </div>
     </div>
     <div class="footer">
