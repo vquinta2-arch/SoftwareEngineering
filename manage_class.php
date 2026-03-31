@@ -161,7 +161,7 @@ try {
     $action  = $_POST['action'] ?? '';
     $classId = $_POST['classId'] ?? $_POST['class_id'] ?? null;
 
-    $env = parse_ini_file(dirname(__DIR__) . '/.env');
+    $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
     if (!$env) {
         if ($action === 'add_by_id') sendJson(false, 'Failed to load environment.');
         die("❌ Failed to load .env file");
