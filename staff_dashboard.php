@@ -13,6 +13,7 @@
  */
 
 session_start();
+include 'auth.php';
 
 // Require authenticated user; redirect to login if not signed in
 if (!isset($_SESSION['user_id'])) {
