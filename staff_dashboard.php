@@ -144,7 +144,7 @@ $upcomingStmt->close();
 // Build a lookup array: ClassID => [array of enrolled students]
 // This allows efficient display of student rosters without multiple queries in the template
 $studentReservationsStmt = $conn->prepare(
-    "SELECT DISTINCT r.ClassID, r.UserID, u.First_Name, u.Last_Name, u.Email
+    "SELECT DISTINCT r.ClassID, r.UserID, u.First_Name, u.Last_Name, u.Email, c.Class_Date, c.Class_Start_Time
      FROM Reservations r
      INNER JOIN Users u ON r.UserID = u.UserID
      INNER JOIN Classes c ON r.ClassID = c.ClassID
