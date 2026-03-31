@@ -100,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <a href="profile_dual.php">Go to your profile</a><br>
       <a href="logout.php">Logout</a>
     <?php else: ?>
-      <form id="registerForm" action="register.php" method="POST">
+      <form id="registerForm" action="registration.php" method="POST"> 
         <label for="firstName">First Name</label>
         <input type="text" id="firstName" name="first_name" 
                pattern="[a-zA-Z\s\-]+" 
