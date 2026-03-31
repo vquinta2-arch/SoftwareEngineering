@@ -132,7 +132,7 @@ function buildInstructorNotifEmail(
         <div class="row">🎓 <strong>New Student:</strong> {$studentName}</div>
       </div>
       <div class="cta">
-        <a href="http://165.227.0.86/Sprint3/staff_dashboard.php">View My Dashboard</a>
+        <a href="staff_dashboard.php">View My Dashboard</a>
       </div>
     </div>
     <div class="footer">
