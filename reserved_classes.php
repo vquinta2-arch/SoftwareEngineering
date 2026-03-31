@@ -24,8 +24,12 @@ if ($conn->connect_error) {
     exit;
 }
 
-// Use hardcoded user 1000 for testing
-$current_user_id = 1000;
+// Use authenticated user from session
+$current_user_id = isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : 0;                                                                                                                                                   │
+if ($current_user_id === 0) {
+     echo json_encode(['error' => 'Not logged in']);
+     exit;
+}  
 
 $data = [
     'reserved' => [],
