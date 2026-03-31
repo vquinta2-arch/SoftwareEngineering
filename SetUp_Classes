@@ -1,0 +1,97 @@
+USE FitAustin;
+
+-- Set baseline classes for April, May, and June 2026
+-- Using CreateNewClass(p_InstructID, p_FacilityID, p_FacilityRoomID, p_Class_Date, p_Class_Start_Time, p_Class_End_Time, p_Capacity, p_Title, p_Description)
+
+-- APRIL 2026
+-- Instructor 1000, Facility 1000, Room 1001 (Yoga)
+CALL CreateNewClass(1000, 1000, 1001, '2026-04-06', '09:00:00', '10:00:00', 20, 'Morning Flow', 'Start your day with gentle yoga.');
+CALL CreateNewClass(1000, 1000, 1001, '2026-04-13', '09:00:00', '10:00:00', 20, 'Morning Flow', 'Start your day with gentle yoga.');
+CALL CreateNewClass(1000, 1000, 1001, '2026-04-20', '09:00:00', '10:00:00', 20, 'Morning Flow', 'Start your day with gentle yoga.');
+CALL CreateNewClass(1000, 1000, 1001, '2026-04-27', '09:00:00', '10:00:00', 20, 'Morning Flow', 'Start your day with gentle yoga.');
+
+-- Instructor 1001, Facility 1001, Room 1005 (HIIT)
+CALL CreateNewClass(1001, 1001, 1005, '2026-04-07', '10:00:00', '11:00:00', 25, 'HIIT Blast', 'High intensity interval training.');
+CALL CreateNewClass(1001, 1001, 1005, '2026-04-14', '10:00:00', '11:00:00', 25, 'HIIT Blast', 'High intensity interval training.');
+CALL CreateNewClass(1001, 1001, 1005, '2026-04-21', '10:00:00', '11:00:00', 25, 'HIIT Blast', 'High intensity interval training.');
+
+-- Instructor 1002, Facility 1002, Room 1006 (Training hall)
+CALL CreateNewClass(1002, 1002, 1006, '2026-04-08', '11:00:00', '12:00:00', 30, 'Strength Fundamentals', 'Master the basics of lifting.');
+CALL CreateNewClass(1002, 1002, 1006, '2026-04-15', '11:00:00', '12:00:00', 30, 'Strength Fundamentals', 'Master the basics of lifting.');
+CALL CreateNewClass(1002, 1002, 1006, '2026-04-22', '11:00:00', '12:00:00', 30, 'Strength Fundamentals', 'Master the basics of lifting.');
+
+-- Instructor 1003, Facility 1003, Room 1011 (Pilates)
+CALL CreateNewClass(1003, 1003, 1011, '2026-04-09', '14:00:00', '15:00:00', 20, 'Core Pilates', 'Focus on your core strength.');
+CALL CreateNewClass(1003, 1003, 1011, '2026-04-16', '14:00:00', '15:00:00', 20, 'Core Pilates', 'Focus on your core strength.');
+
+-- Instructor 1004, Facility 1004, Room 1013 (CrossFit)
+CALL CreateNewClass(1004, 1004, 1013, '2026-04-10', '15:00:00', '16:30:00', 30, 'WOD Prep', 'Prepare for the workout of the day.');
+CALL CreateNewClass(1004, 1004, 1013, '2026-04-17', '15:00:00', '16:30:00', 30, 'WOD Prep', 'Prepare for the workout of the day.');
+
+-- Instructor 1005, Facility 1005, Room 1018 (Spin)
+CALL CreateNewClass(1005, 1005, 1018, '2026-04-11', '09:00:00', '10:00:00', 25, 'Saturday Spin', 'Weekend cardio blast.');
+
+-- MAY 2026
+-- Instructor 1000, Facility 1000, Room 1001 (Yoga)
+CALL CreateNewClass(1000, 1000, 1001, '2026-05-04', '09:00:00', '10:00:00', 20, 'Morning Flow', 'Start your day with gentle yoga.');
+CALL CreateNewClass(1000, 1000, 1001, '2026-05-11', '09:00:00', '10:00:00', 20, 'Morning Flow', 'Start your day with gentle yoga.');
+CALL CreateNewClass(1000, 1000, 1001, '2026-05-18', '09:00:00', '10:00:00', 20, 'Morning Flow', 'Start your day with gentle yoga.');
+CALL CreateNewClass(1000, 1000, 1001, '2026-05-25', '09:00:00', '10:00:00', 20, 'Morning Flow', 'Start your day with gentle yoga.');
+
+-- Instructor 1001, Facility 1001, Room 1005 (HIIT)
+CALL CreateNewClass(1001, 1001, 1005, '2026-05-05', '10:00:00', '11:00:00', 25, 'HIIT Blast', 'High intensity interval training.');
+CALL CreateNewClass(1001, 1001, 1005, '2026-05-12', '10:00:00', '11:00:00', 25, 'HIIT Blast', 'High intensity interval training.');
+CALL CreateNewClass(1001, 1001, 1005, '2026-05-19', '10:00:00', '11:00:00', 25, 'HIIT Blast', 'High intensity interval training.');
+
+-- Instructor 1002, Facility 1002, Room 1006 (Training hall)
+CALL CreateNewClass(1002, 1002, 1006, '2026-05-06', '11:00:00', '12:00:00', 30, 'Strength Fundamentals', 'Master the basics of lifting.');
+CALL CreateNewClass(1002, 1002, 1006, '2026-05-13', '11:00:00', '12:00:00', 30, 'Strength Fundamentals', 'Master the basics of lifting.');
+CALL CreateNewClass(1002, 1002, 1006, '2026-05-20', '11:00:00', '12:00:00', 30, 'Strength Fundamentals', 'Master the basics of lifting.');
+
+-- Instructor 1003, Facility 1003, Room 1011 (Pilates)
+CALL CreateNewClass(1003, 1003, 1011, '2026-05-07', '14:00:00', '15:00:00', 20, 'Core Pilates', 'Focus on your core strength.');
+CALL CreateNewClass(1003, 1003, 1011, '2026-05-14', '14:00:00', '15:00:00', 20, 'Core Pilates', 'Focus on your core strength.');
+
+-- Instructor 1004, Facility 1004, Room 1013 (CrossFit)
+CALL CreateNewClass(1004, 1004, 1013, '2026-05-08', '15:00:00', '16:30:00', 30, 'WOD Prep', 'Prepare for the workout of the day.');
+CALL CreateNewClass(1004, 1004, 1013, '2026-05-15', '15:00:00', '16:30:00', 30, 'WOD Prep', 'Prepare for the workout of the day.');
+
+-- Instructor 1005, Facility 1005, Room 1018 (Spin)
+CALL CreateNewClass(1005, 1005, 1018, '2026-05-09', '09:00:00', '10:00:00', 25, 'Saturday Spin', 'Weekend cardio blast.');
+
+-- JUNE 2026
+-- Instructor 1000, Facility 1000, Room 1001 (Yoga)
+CALL CreateNewClass(1000, 1000, 1001, '2026-06-01', '09:00:00', '10:00:00', 20, 'Morning Flow', 'Start your day with gentle yoga.');
+CALL CreateNewClass(1000, 1000, 1001, '2026-06-08', '09:00:00', '10:00:00', 20, 'Morning Flow', 'Start your day with gentle yoga.');
+CALL CreateNewClass(1000, 1000, 1001, '2026-06-15', '09:00:00', '10:00:00', 20, 'Morning Flow', 'Start your day with gentle yoga.');
+CALL CreateNewClass(1000, 1000, 1001, '2026-06-22', '09:00:00', '10:00:00', 20, 'Morning Flow', 'Start your day with gentle yoga.');
+
+-- Instructor 1001, Facility 1001, Room 1005 (HIIT)
+CALL CreateNewClass(1001, 1001, 1005, '2026-06-02', '10:00:00', '11:00:00', 25, 'HIIT Blast', 'High intensity interval training.');
+CALL CreateNewClass(1001, 1001, 1005, '2026-06-09', '10:00:00', '11:00:00', 25, 'HIIT Blast', 'High intensity interval training.');
+CALL CreateNewClass(1001, 1001, 1005, '2026-06-16', '10:00:00', '11:00:00', 25, 'HIIT Blast', 'High intensity interval training.');
+
+-- Instructor 1002, Facility 1002, Room 1006 (Training hall)
+CALL CreateNewClass(1002, 1002, 1006, '2026-06-03', '11:00:00', '12:00:00', 30, 'Strength Fundamentals', 'Master the basics of lifting.');
+CALL CreateNewClass(1002, 1002, 1006, '2026-06-10', '11:00:00', '12:00:00', 30, 'Strength Fundamentals', 'Master the basics of lifting.');
+CALL CreateNewClass(1002, 1002, 1006, '2026-06-17', '11:00:00', '12:00:00', 30, 'Strength Fundamentals', 'Master the basics of lifting.');
+
+-- Instructor 1003, Facility 1003, Room 1011 (Pilates)
+CALL CreateNewClass(1003, 1003, 1011, '2026-06-04', '14:00:00', '15:00:00', 20, 'Core Pilates', 'Focus on your core strength.');
+CALL CreateNewClass(1003, 1003, 1011, '2026-06-11', '14:00:00', '15:00:00', 20, 'Core Pilates', 'Focus on your core strength.');
+
+-- Instructor 1004, Facility 1004, Room 1013 (CrossFit)
+CALL CreateNewClass(1004, 1004, 1013, '2026-06-05', '15:00:00', '16:30:00', 30, 'WOD Prep', 'Prepare for the workout of the day.');
+CALL CreateNewClass(1004, 1004, 1013, '2026-06-12', '15:00:00', '16:30:00', 30, 'WOD Prep', 'Prepare for the workout of the day.');
+
+-- Instructor 1005, Facility 1005, Room 1018 (Spin)
+CALL CreateNewClass(1005, 1005, 1018, '2026-06-06', '09:00:00', '10:00:00', 25, 'Saturday Spin', 'Weekend cardio blast.');
+
+-- ADDING MORE TO REACH 50+
+-- Evening classes for variety
+CALL CreateNewClass(1000, 1000, 1001, '2026-04-15', '16:00:00', '17:00:00', 20, 'Evening Zen', 'Unwind after work.');
+CALL CreateNewClass(1001, 1001, 1005, '2026-04-22', '16:00:00', '17:00:00', 25, 'Express HIIT', 'Quick and effective.');
+CALL CreateNewClass(1002, 1002, 1006, '2026-05-13', '15:00:00', '16:00:00', 30, 'Power Hour', 'Intense strength session.');
+CALL CreateNewClass(1003, 1003, 1011, '2026-05-20', '16:00:00', '17:00:00', 20, 'Advanced Pilates', 'Take it to the next level.');
+CALL CreateNewClass(1004, 1004, 1013, '2026-06-10', '09:00:00', '10:30:00', 30, 'Morning CrossFit', 'Start strong.');
+CALL CreateNewClass(1005, 1005, 1018, '2026-06-17', '16:00:00', '17:00:00', 25, 'Sunset Spin', 'Ride into the evening.');
