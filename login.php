@@ -80,6 +80,7 @@ if (!$email || !$password) {
     <?php endif; ?>
 
     <?php if (isset($_SESSION['user_id'])): ?>
+      <?php header("Location: profile_dual.php"); ?>
       <p>Welcome back, <?php echo htmlspecialchars($_SESSION['email']); ?>! You are logged in.</p>
       <a href="profile_dual.php">Go to your profile</a>
       <br><br>
