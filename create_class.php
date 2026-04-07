@@ -5,8 +5,7 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
 include 'auth.php';
-require_user_ids(); // allow only these user IDs
-require_instructor(); // allow only instructors
+require_staff_access(); // Only staff can access this page
 
 // load db creds
 $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
