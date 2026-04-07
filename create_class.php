@@ -6,6 +6,7 @@ error_reporting(E_ALL);
 
 include 'auth.php';
 require_user_ids(); // allow only these user IDs
+require_instructor(); // allow only instructors
 
 // load db creds
 $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
