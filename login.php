@@ -108,6 +108,6 @@ if (!$email || !$password) {
     <?php endif; ?>
   </div>
 
-  <script src="Login.js"></script>
+  <script src="login.js"></script>
 </body>
 </html>
