@@ -1,7 +1,0 @@
-<?php
-
-BOOM
-
-
-echo "BOOM";
-?>
