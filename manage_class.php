@@ -265,7 +265,7 @@ try {
         $classStartTime = $dateTime->format('H:i:s');
 
         // Lookup FacilityID
-        $facStmt = $conn->prepare("SELECT FacilityID FROM Facilities WHERE Facility_Name = ?");
+        $facStmt = $conn->prepare("SELECT FacilityID FROM Facilities WHERE Facility_Name = ? AND Status = 'active'");
         $facStmt->bind_param("s", $facility);
         $facStmt->execute();
         $facResult  = $facStmt->get_result();
@@ -282,7 +282,7 @@ try {
         // Lookup class
         $classStmt = $conn->prepare(
             "SELECT ClassID FROM Classes
-             WHERE Title = ? AND FacilityID = ? AND Class_Date = ? AND Class_Start_Time = ?"
+             WHERE Title = ? AND FacilityID = ? AND Class_Date = ? AND Class_Start_Time = ? AND Status = 'active'"
         );
         $classStmt->bind_param("siss", $className, $facilityId, $classDate, $classStartTime);
         $classStmt->execute();
