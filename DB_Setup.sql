@@ -120,11 +120,17 @@ CREATE TABLE Equipment(
 
 ALTER TABLE Equipment AUTO_INCREMENT = 1000;
 --
+-- Sprint 5 Updated Reservations table to include the deletion + status
 CREATE TABLE Reservations(
     ClassID INT NOT NULL,
     UserID INT NOT NULL,
+    Status ENUM('active', 'deactivated') DEFAULT 'active',
+    Cancel_Reason TEXT DEFAULT NULL,
+    Cancelled_By_UserID INT DEFAULT NULL,
+    Cancelled_At DATETIME DEFAULT NULL,
     CONSTRAINT FK_Reservations_ClassID FOREIGN KEY (ClassID) REFERENCES Classes(ClassID),
     CONSTRAINT FK_Reservations_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID),
+    CONSTRAINT FK_Reservations_CancelledBy FOREIGN KEY (Cancelled_By_UserID) REFERENCES Users(UserID),
     PRIMARY KEY (ClassID, UserID)
 );
 --
@@ -163,6 +169,8 @@ CREATE TABLE IF NOT EXISTS Notifications_Sent (
     SentAt         DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     NotifType      VARCHAR(20)  NOT NULL DEFAULT 'upcoming',  -- 'upcoming' | 'staff_new_booking'
     UNIQUE KEY uq_user_class_type (UserID, ClassID, NotifType),
+
+
     FOREIGN KEY (UserID)  REFERENCES Users(UserID)   ON DELETE CASCADE,
     FOREIGN KEY (ClassID) REFERENCES Classes(ClassID) ON DELETE CASCADE
 );
