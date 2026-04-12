@@ -103,7 +103,7 @@ $conn->close();
 </head>
 <body>
   <div class="container">
-    <div class="logo"> <a href="home_page.html">FitAustin</a></div>
+    <div class="logo"> <a href="home_page.php">FitAustin</a></div>
     <h2>Create Class</h2>
 
     <?php if ($success): ?>

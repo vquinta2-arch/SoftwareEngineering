@@ -222,7 +222,7 @@ if (isset($_SESSION['alert'])) {
 
 <!-- NAV -->
 <nav>
-    <a href="home_page.html" class="brand"><i class="fas fa-dumbbell"></i> FitAustin</a>
+    <a href="home_page.php" class="brand"><i class="fas fa-dumbbell"></i> FitAustin</a>
     <div class="nav-links">
         <a href="inventory_page.php">Manage Classes</a>
         <a href="calendar_view.php" class="active">Book a Class</a>
