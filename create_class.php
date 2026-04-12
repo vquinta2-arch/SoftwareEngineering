@@ -59,6 +59,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $instructors = [];
 $facilities  = [];
 $rooms       = [];
+$currentUserInstructorID = null;
+
+// Check if current user is an instructor and get their ID
+$userId = $_SESSION['user_id'];
+$res = $conn->query("SELECT InstructID FROM Instructors WHERE UserID = $userId");
+if ($res && $row = $res->fetch_assoc()) {
+    $currentUserInstructorID = $row['InstructID'];
+}
 
 $res = $conn->query("SELECT InstructID, UserID FROM Instructors");
 if ($res) {
@@ -107,12 +115,16 @@ $conn->close();
 
     <form method="POST" action="create_class.php">
         <label for="instruct">Instructor</label>
-        <select id="instruct" name="instruct_id" required>
+        <select id="instruct" name="instruct_id" required <?php echo $currentUserInstructorID !== null ? 'disabled' : ''; ?>>
             <option value="">-- select --</option>
             <?php foreach ($instructors as $ins): ?>
-                <option value="<?php echo $ins['InstructID']; ?>"><?php echo '#'.$ins['InstructID'].' (user '.$ins['UserID'].')'; ?></option>
+                <option value="<?php echo $ins['InstructID']; ?>" <?php echo ($currentUserInstructorID !== null && $currentUserInstructorID == $ins['InstructID']) ? 'selected' : ''; ?>><?php echo '#'.$ins['InstructID'].' (user '.$ins['UserID'].')'; ?></option>
             <?php endforeach; ?>
         </select>
+        <?php if ($currentUserInstructorID !== null): ?>
+            <input type="hidden" name="instruct_id" value="<?php echo $currentUserInstructorID; ?>">
+            <p style="font-size: 0.9em; color: #666; margin-top: 5px;">Your instructor ID is locked in.</p>
+        <?php endif; ?>
 
         <label for="facility">Facility</label>
         <select id="facility" name="facility_id" required>
