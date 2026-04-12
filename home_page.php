@@ -1,3 +1,8 @@
+
+<?php
+session_start();
+$userID = isset($_SESSION['user_id']) ? $_SESSION['user_id'] : null;
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,17 +19,31 @@
     </div>
     
     <header>
-        <div class="logo">FitAustin</div>
+        <div class="logo"><a href="home_page.php">FitAustin</a></div>
         <nav>
             <ul>
                 <li><a href="#about">About</a></li>
                 <li><a href="inventory_page.php">Classes</a></li> <!-- Updated to link to classes page -->
                 <li><a href="#contact">Contact</a></li>
-                <li><button class="login-btn" onclick="window.location.href='profile_dual.php'">User Profile</button></li>
-                <li><button class="login-btn" onclick="window.location.href='login.php'">Login</button></li> <!-- Added link -->
+                <!-- <li><button class="login-btn" onclick="window.location.href='profile_dual.php'">User Profile</button></li> -->
+                <li><button id="log_in" class="login-btn" onclick="window.location.href='login.php'">Login</button></li> <!-- Added link -->
             </ul>
         </nav>
     </header>
+
+    <script>
+        // Check if user is logged in and update header accordingly
+        document.addEventListener('DOMContentLoaded', function() {
+            const userID = <?php echo json_encode($userID); ?>;
+            const loginBtn = document.getElementById('log_in');
+            if (userID) {
+                loginBtn.textContent = 'Profile';
+                loginBtn.onclick = function() {
+                    window.location.href = 'profile_dual.php';
+                };
+            }
+        });
+    </script>
 
     <main>
         <section class="hero">
