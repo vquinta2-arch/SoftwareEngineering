@@ -5,7 +5,7 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
 include 'auth.php';
-require_staff_access(); // Only staff can access this page
+require_user_id(); // require admin
 
 // Load database credentials from .env
 $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
@@ -79,7 +79,7 @@ $conn->close();
     <header>
         <a href="home_page.html" class="logo">FitAustin</a>
         <nav>
-            <button class="back-btn" onclick="window.location.href="profile_dual.php"> Back </button>
+            <button class="back-btn" onclick="window.location.href='profile_dual.php'">← Back </button>
         </nav>
     </header>
 
