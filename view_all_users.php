@@ -84,7 +84,7 @@ $conn->close();
     <div class="gradient-bg"></div>
 
     <header>
-        <a href="home_page.html" class="logo">FitAustin</a>
+        <a href="home_page.php" class="logo">FitAustin</a>
         <nav>
             <button class="back-btn" onclick="window.location.href='profile_dual.php'">← Back </button>
         </nav>
