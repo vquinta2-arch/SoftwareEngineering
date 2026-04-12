@@ -5,7 +5,7 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
 include 'auth.php';
-require_user_ids(); // allow only these user IDs
+require_staff_access(); // Only staff can access this page
 
 // load db creds
 $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
@@ -37,21 +37,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $description= $_POST['description'] ?? '';
 
     // Call the CreateNewClass stored procedure with validation and error handling
-    $stmt = $conn->prepare("CALL CreateNewClass(?, ?, ?, ?, ?, ?, ?, ?, ?)");
-    if ($stmt) {
-        $stmt->bind_param("iiissssss", $instruct, $facility, $room, $date, $start, $end, $capacity, $title, $description);
-        if ($stmt->execute()) {
-            // Get the result from the procedure
-            $result = $stmt->get_result();
-            if ($result && $row = $result->fetch_assoc()) {
-                $success = $row['Message'];
+    try {
+        $stmt = $conn->prepare("CALL CreateNewClass(?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        if ($stmt) {
+            $stmt->bind_param("iiissssss", $instruct, $facility, $room, $date, $start, $end, $capacity, $title, $description);
+            if ($stmt->execute()) {
+                // Get the result from the procedure
+                $result = $stmt->get_result();
+                if ($result && $row = $result->fetch_assoc()) {
+                    $success = $row['Message'];
+                }
+            } else {
+                $error = "❌ Procedure failed: " . $stmt->error;
             }
+            $stmt->close();
         } else {
-            $error = "Procedure failed: " . $stmt->error;
+            $error = "❌ Prepare failed: " . $conn->error;
         }
-        $stmt->close();
-    } else {
-        $error = "Prepare failed: " . $conn->error;
+    } catch (mysqli_sql_exception $e) {
+        // Catch the SIGNAL from the stored procedure
+        $error = $e->getMessage();
     }
 }
 

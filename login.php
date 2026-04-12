@@ -39,8 +39,11 @@ if (!$email || !$password) {
             if ($result->num_rows === 1) {
                 $user = $result->fetch_assoc();
 
+                // Check if account is active
+                if ($user['Status'] === 'deactivated') {
+                    $error_message = "❌ Your account has been deactivated. Please contact support.";
                 // Verify password hash
-                if (password_verify($password, $user['User_Password'])) {
+                } elseif (password_verify($password, $user['User_Password'])) {
                     $_SESSION['user_id'] = $user['UserID'];
                     session_regenerate_id(true);
                     $_SESSION['user_id'] = (int)$user['UserID'];    // primary place to store user id
@@ -80,6 +83,7 @@ if (!$email || !$password) {
     <?php endif; ?>
 
     <?php if (isset($_SESSION['user_id'])): ?>
+      <?php header("Location: profile_dual.php"); ?>
       <p>Welcome back, <?php echo htmlspecialchars($_SESSION['email']); ?>! You are logged in.</p>
       <a href="profile_dual.php">Go to your profile</a>
       <br><br>
@@ -107,6 +111,6 @@ if (!$email || !$password) {
     <?php endif; ?>
   </div>
 
-  <script src="Login.js"></script>
+  <script src="login.js"></script>
 </body>
 </html>

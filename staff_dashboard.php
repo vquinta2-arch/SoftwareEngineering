@@ -48,7 +48,7 @@ require_staff_access();
 // FETCH INSTRUCTOR PROFILE INFORMATION (for instructors only)
 // ─────────────────────────────────────────
 // Query the Instructors table to get instructor-specific data (only if user is an instructor)
-$instructorStmt = $conn->prepare("SELECT InstructID, Profession, Hours_Start_Time, Hours_End_Time FROM Instructors WHERE UserID = ?");
+$instructorStmt = $conn->prepare("SELECT InstructID, Profession, Hours_Start_Time, Hours_End_Time FROM Instructors WHERE UserID = ? AND Status = 'active'");
 $instructorStmt->bind_param("i", $userId);
 $instructorStmt->execute();
 $instructorResult = $instructorStmt->get_result();
@@ -65,7 +65,7 @@ $hoursEnd = $instructor ? $instructor['Hours_End_Time'] : '17:00';
 // FETCH INSTRUCTOR PROFILE INFORMATION
 // ─────────────────────────────────────────
 // Get user details (name, email, bio, profile photo) for display on dashboard
-$userStmt = $conn->prepare("SELECT First_Name, Last_Name, Email, Profile_Bio, Profile_Photo_Path FROM Users WHERE UserID = ?");
+$userStmt = $conn->prepare("SELECT First_Name, Last_Name, Email, Profile_Bio, Profile_Photo_Path FROM Users WHERE UserID = ? AND Status = 'active'");
 $userStmt->bind_param("i", $userId);
 $userStmt->execute();
 $userResult = $userStmt->get_result();
@@ -104,7 +104,11 @@ $upcomingStmt = $conn->prepare(
      INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
      INNER JOIN FacilityRooms fr ON c.FacilityRoomID = fr.FacilityRoomID
      LEFT JOIN Reservations r ON c.ClassID = r.ClassID
-     WHERE c.InstructID = ? AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+     WHERE c.InstructID = ? 
+       AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+       AND c.Status = 'active'
+       AND f.Status = 'active'
+       AND fr.Status = 'active'
      GROUP BY c.ClassID
      ORDER BY c.Class_Date, c.Class_Start_Time"
 );
@@ -148,7 +152,10 @@ $studentReservationsStmt = $conn->prepare(
      FROM Reservations r
      INNER JOIN Users u ON r.UserID = u.UserID
      INNER JOIN Classes c ON r.ClassID = c.ClassID
-     WHERE c.InstructID = ? AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+     WHERE c.InstructID = ? 
+       AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+       AND c.Status = 'active'
+       AND u.Status = 'active'
      ORDER BY c.Class_Date, c.Class_Start_Time, u.First_Name"
 );
 $studentReservationsStmt->bind_param("i", $instructorId);
@@ -170,11 +177,11 @@ $studentReservationsStmt->close();
 // CALCULATE STATISTICS FOR DASHBOARD CARDS
 // ─────────────────────────────────────────
 
-// Total classes taught (lifetime count for this instructor)
+// Total classes taught (lifetime count for this instructor, only active counts)
 $countClassesStmt = $conn->prepare("
     SELECT COUNT(*) as TotalClasses
     FROM Classes
-    WHERE InstructID = ?
+    WHERE InstructID = ? AND Status = 'active'
 ");
 $countClassesStmt->bind_param("i", $instructorId);
 $countClassesStmt->execute();
@@ -183,12 +190,16 @@ $countClassesRow = $countClassesResult->fetch_assoc();
 $totalClasses = $countClassesRow['TotalClasses'];
 $countClassesStmt->close();
 
-// Total unique students enrolled in upcoming classes
+// Total unique students enrolled in upcoming classes (only active counts)
 $countStudentsStmt = $conn->prepare("
     SELECT COUNT(DISTINCT r.UserID) as TotalStudents
     FROM Reservations r
     INNER JOIN Classes c ON r.ClassID = c.ClassID
-    WHERE c.InstructID = ? AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+    INNER JOIN Users u ON r.UserID = u.UserID
+    WHERE c.InstructID = ? 
+      AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+      AND c.Status = 'active'
+      AND u.Status = 'active'
 ");
 $countStudentsStmt->bind_param("i", $instructorId);
 $countStudentsStmt->execute();
@@ -247,6 +258,15 @@ $conn->close();
                     </a>
                     <a href="inventory_page.php" class="btn btn-primary">
                         <i class="fas fa-dumbbell"></i> Browse Classes
+                    </a>
+                    <a href="view_all_reservations.php" class="btn btn-primary">
+                        <i class="fas fa-list"></i> All Reservations
+                    </a>
+                    <a href="view_all_users.php" class="btn btn-primary">
+                        <i class="fas fa-users"></i> View Users
+                    </a>
+                    <a href="create_class.php" class="btn btn-primary">
+                        <i class="fas fa-plus-circle"></i> Create Class
                     </a>
                     <form method="POST" action="logout.php" style="display:inline;margin-left:8px;">
                         <button type="submit" class="btn btn-secondary">

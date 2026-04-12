@@ -31,7 +31,7 @@ function require_user_ids() {
     
     // Check if user is in admin table
     $userId = (int)$_SESSION['user_id'];
-    $stmt = $conn->prepare("SELECT UserID FROM Admins WHERE UserID = ? LIMIT 1");
+    $stmt = $conn->prepare("SELECT UserID FROM Admins WHERE UserID = ? AND Status = 'active' LIMIT 1");
     $stmt->bind_param("i", $userId);
     $stmt->execute();
     $result = $stmt->get_result();
@@ -80,9 +80,9 @@ function require_instructor() {
         exit;
     }
     
-    // Check if user is in instructors table
+    // Check if user is in instructors table & active
     $userId = (int)$_SESSION['user_id'];
-    $stmt = $conn->prepare("SELECT UserID FROM Instructors WHERE UserID = ? LIMIT 1");
+    $stmt = $conn->prepare("SELECT UserID FROM Instructors WHERE UserID = ? AND Status = 'active' LIMIT 1");
     $stmt->bind_param("i", $userId);
     $stmt->execute();
     $result = $stmt->get_result();
@@ -136,8 +136,8 @@ function is_instructor($userId = null) {
         return false;
     }
     
-    // Query Instructors table for this user
-    $stmt = $conn->prepare("SELECT UserID FROM Instructors WHERE UserID = ? LIMIT 1");
+    // Query Instructors table for this user (must be active)
+    $stmt = $conn->prepare("SELECT UserID FROM Instructors WHERE UserID = ? AND Status = 'active' LIMIT 1");
     $stmt->bind_param("i", $userId);
     $stmt->execute();
     $result = $stmt->get_result();
@@ -183,22 +183,22 @@ function require_staff_access() {
     
     $userId = (int)$_SESSION['user_id'];
     
-    // Check if user is in instructors table
-    $stmt = $conn->prepare("SELECT UserID FROM Instructors WHERE UserID = ? LIMIT 1");
+    // Check if user is in instructors table (active)
+    $stmt = $conn->prepare("SELECT UserID FROM Instructors WHERE UserID = ? AND Status = 'active' LIMIT 1");
     $stmt->bind_param("i", $userId);
     $stmt->execute();
     $result = $stmt->get_result();
     $isInstructor = $result->num_rows > 0;
     
-    // Check if user is in admins table
-    $stmt = $conn->prepare("SELECT UserID FROM Admins WHERE UserID = ? LIMIT 1");
+    // Check if user is in admins table (active)
+    $stmt = $conn->prepare("SELECT UserID FROM Admins WHERE UserID = ? AND Status = 'active' LIMIT 1");
     $stmt->bind_param("i", $userId);
     $stmt->execute();
     $result = $stmt->get_result();
     $isAdmin = $result->num_rows > 0;
     
-    // Check if user is in facility managers table
-    $stmt = $conn->prepare("SELECT UserID FROM FacilityManagers WHERE UserID = ? LIMIT 1");
+    // Check if user is in facility managers table (active)
+    $stmt = $conn->prepare("SELECT UserID FROM FacilityManagers WHERE UserID = ? AND Status = 'active' LIMIT 1");
     $stmt->bind_param("i", $userId);
     $stmt->execute();
     $result = $stmt->get_result();
@@ -252,20 +252,20 @@ function is_staff_member($userId = null) {
         return false;
     }
     
-    // Check all three staff tables
-    $stmt = $conn->prepare("SELECT UserID FROM Instructors WHERE UserID = ? LIMIT 1");
+    // Check all three staff tables (must be active)
+    $stmt = $conn->prepare("SELECT UserID FROM Instructors WHERE UserID = ? AND Status = 'active' LIMIT 1");
     $stmt->bind_param("i", $userId);
     $stmt->execute();
     $result = $stmt->get_result();
     $isInstructor = $result->num_rows > 0;
     
-    $stmt = $conn->prepare("SELECT UserID FROM Admins WHERE UserID = ? LIMIT 1");
+    $stmt = $conn->prepare("SELECT UserID FROM Admins WHERE UserID = ? AND Status = 'active' LIMIT 1");
     $stmt->bind_param("i", $userId);
     $stmt->execute();
     $result = $stmt->get_result();
     $isAdmin = $result->num_rows > 0;
     
-    $stmt = $conn->prepare("SELECT UserID FROM FacilityManagers WHERE UserID = ? LIMIT 1");
+    $stmt = $conn->prepare("SELECT UserID FROM FacilityManagers WHERE UserID = ? AND Status = 'active' LIMIT 1");
     $stmt->bind_param("i", $userId);
     $stmt->execute();
     $result = $stmt->get_result();

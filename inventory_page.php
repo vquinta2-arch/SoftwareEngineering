@@ -83,9 +83,12 @@ if (isset($_SESSION['alert'])) {
                         <label for="facility">Facility</label>
                         <select id="facility" name="facility" required>
                             <option value="">Select facility...</option>
-                            <option value="FusionFitness Downtown">FusionFitness Downtown</option>
-                            <option value="FusionFitness South Congress">FusionFitness South Congress</option>
-                            <option value="FusionFitness North Austin Center">FusionFitness North Austin Center</option>
+                            <option value="FitAustin Downtown">FitAustin Downtown</option>
+                            <option value="FitAustin South Congress">FitAustin South Congress</option>
+                            <option value="FitAustin North Austin Center">FitAustin North Austin Center</option>
+                            <option value="FitAustin West Campus">FitAustin West Campus</option>
+                            <option value="FitAustin East Side">FitAustin East Side</option>
+                            <option value="FitAustin Mueller">FitAustin Mueller</option>
                         </select>
                     </div>
                     <div class="form-group">
