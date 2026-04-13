@@ -190,13 +190,19 @@ try {
         : 'A student';
 
     // ── DROP ─────────────────────────────────────────────────────
+    // Sprint 5 behavior: keep reservation history by soft-canceling instead of deleting.
     if ($action === 'drop' && $classId) {
-        $deleteStmt = $conn->prepare(
-            "DELETE FROM Reservations WHERE UserID = ? AND ClassID = ?"
+        $cancelStmt = $conn->prepare(
+            "UPDATE Reservations
+             SET Status = 'deactivated',
+                 Cancel_Reason = NULL,
+                 Cancelled_By_UserID = ?,
+                 Cancelled_At = NOW()
+             WHERE UserID = ? AND ClassID = ? AND Status = 'active'"
         );
-        $deleteStmt->bind_param("ii", $userId, $classId);
+        $cancelStmt->bind_param("iii", $userId, $userId, $classId);
 
-        if ($deleteStmt->execute()) {
+        if ($cancelStmt->execute() && $conn->affected_rows > 0) {
             $conn->close();
             $referrer = $_SERVER['HTTP_REFERER'] ?? 'profile_dual.php';
             if (strpos($referrer, 'inventory_page.php') !== false) {

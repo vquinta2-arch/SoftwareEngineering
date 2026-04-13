@@ -31,7 +31,9 @@ $reservationsThisMonth = q($conn,
     "SELECT COUNT(*) AS cnt
      FROM   Reservations r
      JOIN   Classes c ON r.ClassID = c.ClassID
-     WHERE  $thisMonthClause");
+    -- Count active monthly reservations only; canceled rows are tracked separately.
+    WHERE  r.Status = 'active'
+    AND    $thisMonthClause");
 
 $uniqueUsersThisMonth = q($conn,
     "SELECT COUNT(DISTINCT r.UserID) AS cnt
