@@ -4,6 +4,11 @@
  * - Manages both Reschedule (Edit) and Cancellation (Optional Reason) modals.
  */
 
+/**
+ * Creates the HTML markup for a class item.
+ * @param {Object} item - The class data object.
+ * @param {boolean} isReserved - Whether the user is already registered.
+ */
 function createClassItemMarkup(item, isReserved = false) {
     const dateObj = new Date(`${item.Class_Date}T${item.Class_Start_Time}`);
     const dateStr = dateObj.toLocaleDateString('en-US', {
@@ -27,18 +32,31 @@ function createClassItemMarkup(item, isReserved = false) {
     let facilityStr = item.Facility_Name ? `<p><i class="fas fa-building"></i> ${item.Facility_Name}</p>` : '';
     let endTimeDisplay = endTimeStr ? `<p><i class="fas fa-clock"></i> Ends: ${endTimeStr}</p>` : '';
 
-    // Action buttons: Cancel now triggers the reason modal instead of immediate submission
-    let actionBtn = isReserved ? `
-        <div class="action-buttons" style="margin-top: 0;">
-            <button type="button" class="btn btn-edit btn-small" 
-                onclick="event.stopPropagation(); openEditModal(${item.ClassID}, '${item.Title.replace(/'/g, "\\'")}')">
-                <i class="fas fa-edit"></i> Edit
-            </button>
-            <button type="button" class="btn btn-danger btn-small" 
-                onclick="event.stopPropagation(); openCancelReasonModal(${item.ClassID})">
-                <i class="fas fa-trash"></i> Cancel
-            </button>
-        </div>` : '';
+    // Action buttons logic
+    let actionBtn = '';
+    if (isReserved) {
+        // Buttons for classes the user is ALREADY in
+        actionBtn = `
+            <div class="action-buttons" style="margin-top: 0;">
+                <button type="button" class="btn btn-edit btn-small" 
+                    onclick="event.stopPropagation(); openEditModal(${item.ClassID}, '${item.Title.replace(/'/g, "\\'")}')">
+                    <i class="fas fa-edit"></i> Edit
+                </button>
+                <button type="button" class="btn btn-danger btn-small" 
+                    onclick="event.stopPropagation(); openCancelReasonModal(${item.ClassID})">
+                    <i class="fas fa-trash"></i> Cancel
+                </button>
+            </div>`;
+    } else {
+        // FIXED: Button for AVAILABLE classes to allow registration
+        actionBtn = `
+            <div class="action-buttons" style="margin-top: 0;">
+                <button type="button" class="btn btn-primary btn-small" 
+                    onclick="event.stopPropagation(); registerForClass(${item.ClassID}, '${item.Title.replace(/'/g, "\\'")}', '${item.Class_Date}')">
+                    <i class="fas fa-plus"></i> Register
+                </button>
+            </div>`;
+    }
 
     return `
         <div class="class-item">
@@ -52,6 +70,38 @@ function createClassItemMarkup(item, isReserved = false) {
                 </div>
             </div>
         </div>`;
+}
+
+/**
+ * Sends a registration request to the server.
+ */
+async function registerForClass(classId, className, classDate) {
+    try {
+        const formData = new FormData();
+        formData.append('action', 'add');
+        formData.append('classId', classId);
+        formData.append('className', className); // Fallback for PHP lookup
+        formData.append('classDate', classDate); // Fallback for PHP lookup
+
+        const response = await fetch('manage_class.php', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            window.location.href = 'inventory_page.php?status=added';
+        } else {
+            alert(result.message || 'Registration failed.');
+        }
+    } catch (err) {
+        console.error('Error:', err);
+        alert('An error occurred while trying to register.');
+    }
 }
 
 function filterVisibleClasses(searchTerm) {
@@ -73,7 +123,7 @@ function wireCategoryCards() {
 
 function wireSearchInput() {
     const searchInput = document.getElementById('searchClass');
-    if (searchInput) {
+        if (searchInput) {
         searchInput.addEventListener('input', e => filterVisibleClasses(e.target.value.toLowerCase()));
     }
 }
@@ -129,7 +179,7 @@ async function loadReservations() {
     } catch (err) {
         console.error(err);
         reservedContainer.innerHTML = '<p class="empty-state">❌ Failed to load classes</p>';
-    }
+            }
 }
 
 // --- MODAL LOGIC: EDIT/SWAP ---
@@ -190,7 +240,7 @@ async function findSimilarClasses() {
         }).join('');
     } catch (err) {
         listContainer.innerHTML = '<p class="empty-state">❌ Error loading alternatives.</p>';
-    }
+            }
 }
 
 async function swapReservation(oldClassId, newClassId) {
