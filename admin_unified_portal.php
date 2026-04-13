@@ -1,0 +1,192 @@
+<?php
+session_start();
+include 'auth.php';
+require_user_ids(); // Ensure Admin access
+
+$env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
+$conn = new mysqli($env['DB_HOST'], $env['DB_USER'], $env['DB_PASS'], $env['DB_NAME']);
+$adminUserId = (int)($_SESSION['user_id'] ?? 0);
+
+// --- DYNAMIC METRICS FOR DASHBOARD ---
+$metrics = ['users' => 0, 'reservations' => 0, 'classes' => 0];
+$resUsers = $conn->query("SELECT COUNT(*) as cnt FROM Users");
+if ($resUsers) $metrics['users'] = $resUsers->fetch_assoc()['cnt'];
+
+$resRes = $conn->query("SELECT COUNT(*) as cnt FROM Reservations");
+if ($resRes) $metrics['reservations'] = $resRes->fetch_assoc()['cnt'];
+
+$resClass = $conn->query("SELECT COUNT(*) as cnt FROM Classes");
+if ($resClass) $metrics['classes'] = $resClass->fetch_assoc()['cnt'];
+
+// --- LOGIC HANDLING: OVERRIDES ---
+$overrideTargets = [
+    'classes' => [
+        'label' => 'Classes (Override)', 'table' => 'Classes',
+        'keys' => ['ClassID' => 'Class ID', 'FacilityID' => 'Facility ID']
+    ],
+    'reservations' => [
+        'label' => 'Reservations (Override)', 'table' => 'Reservations',
+        'keys' => ['ClassID' => 'Class ID', 'UserID' => 'User ID']
+    ]
+];
+
+$statusType = ''; $statusMessage = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['execute_override'])) {
+    $targetKey = $_POST['target'] ?? '';
+    $reason = trim($_POST['admin_reason'] ?? '');
+    if (isset($overrideTargets[$targetKey]) && strlen($reason) >= 10) {
+        $target = $overrideTargets[$targetKey];
+        $whereParts = []; $values = []; $types = '';
+        foreach ($target['keys'] as $col => $label) {
+            $whereParts[] = "$col = ?"; $types .= 'i';
+            $values[] = (int)($_POST[$col] ?? 0);
+        }
+        $whereClause = implode(' AND ', $whereParts);
+        $sql = "UPDATE {$target['table']} SET Status = 'deactivated', Cancel_Reason = ?, Cancelled_By_UserID = ?, Cancelled_At = NOW() WHERE $whereClause LIMIT 1";
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param("si" . $types, $reason, $adminUserId, ...$values);
+        if ($stmt->execute() && $conn->affected_rows > 0) {
+            $statusType = 'success'; $statusMessage = "Override successful.";
+        } else {
+            $statusType = 'error'; $statusMessage = "Action failed: Record not found.";
+        }
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unified Admin Portal - FitAustin</title>
+    <link rel="stylesheet" href="home_page_styles.css">
+    <style>
+        .portal-container { padding: 120px 20px; max-width: 1200px; margin: 0 auto; position: relative; z-index: 1; }
+        .admin-nav { display: flex; gap: 15px; margin-bottom: 40px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; overflow-x: auto; }
+        .tab-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 12px 24px; border-radius: 12px; cursor: pointer; transition: 0.3s; white-space: nowrap; }
+        .tab-btn.active { background: var(--primary-gradient, #38bdf8); border-color: transparent; font-weight: bold; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .glass-panel { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); padding: 30px; border-radius: 20px; margin-bottom: 20px; }
+        .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 0.75rem; color: rgba(255,255,255,0.6); margin-bottom: 5px; text-transform: uppercase; }
+        input, textarea { width: 100%; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 10px; color: white; }
+        
+        /* Container styles for frames */
+        .iframe-container { width: 100%; height: 700px; border: none; border-radius: 15px; background: white; }
+        .status-msg.success { color: #4ade80; background: rgba(74, 222, 128, 0.1); border: 1px solid #4ade80; }
+        .status-msg.error { color: #f87171; background: rgba(248, 113, 113, 0.1); border: 1px solid #f87171; }
+    </style>
+</head>
+<body>
+    <div class="gradient-bg">
+        <div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+    </div>
+
+    <header>
+        <div class="logo"><a href="home_page.php">FitAustin</a></div>
+        <nav><ul><li><a href="home_page.php">Logout</a></li></ul></nav>
+    </header>
+
+    <main class="portal-container">
+        <div class="hero-content" style="text-align: left; margin-bottom: 30px;">
+            <h1>Unified <span class="gradient-text">Admin Portal</span></h1>
+            <p>Admin Session Active | ID: #<?php echo $adminUserId; ?></p>
+        </div>
+
+        <?php if ($statusMessage): ?>
+            <div class="status-msg <?php echo $statusType; ?>" style="margin-bottom:20px; padding:15px; border-radius:10px; text-align:center;">
+                <?php echo htmlspecialchars($statusMessage); ?>
+            </div>
+        <?php endif; ?>
+
+        <nav class="admin-nav">
+            <button class="tab-btn active" onclick="openTab(event, 'analytics')">Dashboard & Analytics</button>
+            <button class="tab-btn" onclick="openTab(event, 'assets')">Manage Assets</button>
+            <button class="tab-btn" onclick="openTab(event, 'reservations')">All Reservations</button>
+            <button class="tab-btn" onclick="openTab(event, 'users')">User Management</button>
+            <button class="tab-btn" onclick="openTab(event, 'overrides')">System Overrides</button>
+        </nav>
+
+        <section id="analytics" class="tab-content active">
+            <div class="admin-grid">
+                <div class="glass-panel"><h3>Active Classes</h3><p class="gradient-text" style="font-size: 2rem;"><?php echo $metrics['classes']; ?></p></div>
+                <div class="glass-panel"><h3>Total Bookings</h3><p class="gradient-text" style="font-size: 2rem;"><?php echo $metrics['reservations']; ?></p></div>
+                <div class="glass-panel"><h3>Registered Users</h3><p class="gradient-text" style="font-size: 2rem;"><?php echo $metrics['users']; ?></p></div>
+            </div>
+            <div class="glass-panel">
+                <h3>System Snapshot</h3>
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <a href="inventory_page.php" class="login-btn" style="text-decoration:none; display:inline-block;">View Inventory</a>
+                    <a href="create_class.php" class="login-btn" style="text-decoration:none; display:inline-block; background: var(--secondary-color);">Create New Class</a>
+                </div>
+            </div>
+        </section>
+
+        <section id="assets" class="tab-content">
+            <div class="glass-panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h3>Asset Management</h3>
+                    <a href="create_class.php" class="login-btn" style="padding: 8px 16px; text-decoration:none;">+ Create New Asset</a>
+                </div>
+                <iframe src="inventory_page.php" class="iframe-container"></iframe>
+            </div>
+        </section>
+
+        <section id="reservations" class="tab-content">
+            <div class="glass-panel">
+                <h3>All Reservations</h3>
+                <iframe src="view_all_reservations.php" class="iframe-container"></iframe>
+            </div>
+        </section>
+
+        <section id="users" class="tab-content">
+            <div class="glass-panel">
+                <h3>System Users</h3>
+                <iframe src="view_all_users.php" class="iframe-container"></iframe>
+            </div>
+        </section>
+
+        <section id="overrides" class="tab-content">
+            <div class="admin-grid">
+                <?php foreach ($overrideTargets as $key => $target): ?>
+                    <div class="glass-panel">
+                        <h3><?php echo $target['label']; ?></h3>
+                        <form method="POST" onsubmit="return confirm('Execute this override?');">
+                            <input type="hidden" name="target" value="<?php echo $key; ?>">
+                            <?php foreach ($target['keys'] as $col => $label): ?>
+                                <div class="form-group">
+                                    <label><?php echo $label; ?></label>
+                                    <input type="number" name="<?php echo $col; ?>" required>
+                                </div>
+                            <?php endforeach; ?>
+                            <div class="form-group">
+                                <label>Justification</label>
+                                <textarea name="admin_reason" required placeholder="Describe why this action is necessary..."></textarea>
+                            </div>
+                            <button type="submit" name="execute_override" class="btn btn-primary" style="width:100%; cursor:pointer; background: var(--primary-gradient); color: white; border: none; padding: 12px; border-radius: 8px;">Apply Override</button>
+                        </form>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        function openTab(evt, tabName) {
+            var i, tabcontent, tablinks;
+            tabcontent = document.getElementsByClassName("tab-content");
+            for (i = 0; i < tabcontent.length; i++) { tabcontent[i].style.display = "none"; }
+            tablinks = document.getElementsByClassName("tab-btn");
+            for (i = 0; i < tablinks.length; i++) { tablinks[i].className = tablinks[i].className.replace(" active", ""); }
+            document.getElementById(tabName).style.display = "block";
+            evt.currentTarget.className += " active";
+        }
+    </script>
+</body>
+</html>
