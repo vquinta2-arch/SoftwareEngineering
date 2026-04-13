@@ -36,7 +36,11 @@ $data = [
     'available' => []
 ];
 
-// FETCH RESERVED CLASSES (Already registered)
+/**
+ * FETCH RESERVED CLASSES
+ * Added: r.Status = 'active'
+ * This ensures canceled (deactivated) classes disappear from this list.
+ */
 $sql_reserved = "
     SELECT r.ClassID, r.UserID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
     FROM Reservations r
@@ -58,7 +62,12 @@ while ($row = $res_reserved->fetch_assoc()) {
     $data['reserved'][] = $row;
 }
 
-// FETCH AVAILABLE CLASSES (Not yet registered)
+/**
+ * FETCH AVAILABLE CLASSES
+ * Added: AND r.Status = 'active' inside the NOT EXISTS clause
+ * This ensures that if a user has a 'deactivated' reservation, the class 
+ * shows up in the available list again.
+ */
 $sql_available = "
     SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
     FROM Classes c
@@ -81,7 +90,6 @@ while ($row = $res_available->fetch_assoc()) {
     $data['available'][] = $row;
 }
 
-// Return the structured object
 echo json_encode($data);
 
 $conn->close();

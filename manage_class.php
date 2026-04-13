@@ -31,9 +31,6 @@ function buildEmailHeaders(): string {
 
 /**
  * Notify the instructor assigned to a class when a new user books it.
- * Looks up the instructor's email via the Instructors → Users join.
- * Silently skips if no instructor is assigned or email send fails —
- * we never want a notification bug to break the booking flow.
  */
 function notifyInstructor(mysqli $conn, int $classID, string $studentName): void {
     $sql = "
@@ -60,7 +57,7 @@ function notifyInstructor(mysqli $conn, int $classID, string $studentName): void
     $stmt->close();
 
     if (!$row || empty($row['Email'])) {
-        return; // No instructor or no email — silently skip
+        return; 
     }
 
     $instructorFirst = $row['InstructorFirst'];
@@ -74,7 +71,6 @@ function notifyInstructor(mysqli $conn, int $classID, string $studentName): void
     $subject = "📋 New booking for your class: {$title}";
     $body    = buildInstructorNotifEmail($instructorFirst, $studentName, $title, $date, $start, $end, $facility);
 
-    // Fire and forget — don't let a mail failure crash the booking
     @mail($email, $subject, $body, buildEmailHeaders());
 }
 
@@ -145,7 +141,6 @@ function buildInstructorNotifEmail(
 HTML;
 }
 
-
 // ════════════════════════════════════════════════════════════════
 // Main logic
 // ════════════════════════════════════════════════════════════════
@@ -167,27 +162,15 @@ try {
         die("❌ Failed to load .env file");
     }
 
-    $conn = new mysqli(
-        $env['DB_HOST'],
-        $env['DB_USER'],
-        $env['DB_PASS'],
-        $env['DB_NAME']
-    );
+    $conn = new mysqli($env['DB_HOST'], $env['DB_USER'], $env['DB_PASS'], $env['DB_NAME']);
 
-    if ($conn->connect_error) {
-        if ($action === 'add_by_id') sendJson(false, 'Database connection failed.');
-        die("❌ DB Connection failed: " . $conn->connect_error);
-    }
-
-    // Fetch the student's name upfront — needed for instructor notification
+    // Fetch student's name
     $nameStmt = $conn->prepare("SELECT First_Name, Last_Name FROM Users WHERE UserID = ?");
     $nameStmt->bind_param('i', $userId);
     $nameStmt->execute();
     $nameResult  = $nameStmt->get_result()->fetch_assoc();
+    $studentName = $nameResult ? trim($nameResult['First_Name'] . ' ' . $nameResult['Last_Name']) : 'A student';
     $nameStmt->close();
-    $studentName = $nameResult
-        ? trim($nameResult['First_Name'] . ' ' . $nameResult['Last_Name'])
-        : 'A student';
 
     // ── DROP ─────────────────────────────────────────────────────
     // Sprint 5 behavior: keep reservation history by soft-canceling instead of deleting.
@@ -204,122 +187,72 @@ try {
 
         if ($cancelStmt->execute() && $conn->affected_rows > 0) {
             $conn->close();
-            $referrer = $_SERVER['HTTP_REFERER'] ?? 'profile_dual.php';
-            if (strpos($referrer, 'inventory_page.php') !== false) {
-                sendAlert("success", "Successfully dropped class.");
-            }
-            header("Location: {$referrer}?status=dropped");
-            exit();
+            sendAlert("success", "Successfully cancelled your reservation.");
         } else {
-            $conn->close();
-            $referrer = $_SERVER['HTTP_REFERER'] ?? 'profile_dual.php';
-            header("Location: {$referrer}?status=error");
-            exit();
+            sendAlert("error", "❌ Could not cancel reservation. It may already be inactive.");
         }
 
-    // ── ADD BY ID (calendar_view.php) ────────────────────────────
+    // ── ADD BY ID (Calendar/Search) ──────────────────────────────
     } elseif ($action === 'add_by_id') {
-        $classId = (int)($classId ?? 0);
-        if (!$classId) {
-            sendJson(false, 'Missing class ID.');
-        }
+        $classId = (int)$classId;
+        if (!$classId) sendJson(false, 'Missing class ID.');
 
-        // Verify class exists and is in the future
-        $checkStmt = $conn->prepare(
-            "SELECT ClassID FROM Classes
-             WHERE ClassID = ? AND TIMESTAMP(Class_Date, Class_Start_Time) > NOW()"
-        );
+        // Verify class is in the future
+        $checkStmt = $conn->prepare("SELECT ClassID FROM Classes WHERE ClassID = ? AND TIMESTAMP(Class_Date, Class_Start_Time) > NOW()");
         $checkStmt->bind_param('i', $classId);
         $checkStmt->execute();
-        $checkStmt->store_result();
-
-        if ($checkStmt->num_rows === 0) {
-            $checkStmt->close();
-            $conn->close();
-            sendJson(false, 'Class not found or has already passed.');
+        if ($checkStmt->get_result()->num_rows === 0) {
+            sendJson(false, 'Class has already passed or does not exist.');
         }
         $checkStmt->close();
 
-        // Register via stored procedure
+        // CALL Stored Procedure (Handles re-activation automatically)
         $insertStmt = $conn->prepare("CALL RegisterForClass(?, ?)");
         $insertStmt->bind_param("ii", $userId, $classId);
         $insertStmt->execute();
         $insertStmt->close();
 
-        // ── Notify instructor ─────────────────────────────────────
         notifyInstructor($conn, $classId, $studentName);
-
-        $conn->close();
         sendJson(true, 'Successfully registered!');
 
-    // ── ADD (form-based from inventory_page.php) ─────────────────
+    // ── ADD (Quick Registration Form) ────────────────────────────
     } elseif ($action === 'add') {
         $className     = trim($_POST['className'] ?? '');
         $classDateTime = $_POST['classDate'] ?? '';
-        $facility      = trim($_POST['facility'] ?? '');
+        $facilityName  = trim($_POST['facility'] ?? '');
 
-        if (!$className || !$classDateTime || !$facility) {
-            sendAlert("error", "❌ Missing required fields.");
-        }
+        $dt = DateTime::createFromFormat('Y-m-d\TH:i', $classDateTime);
+        if (!$dt) sendAlert("error", "❌ Invalid date format.");
+        
+        $date = $dt->format('Y-m-d');
+        $time = $dt->format('H:i:s');
 
-        $dateTime = DateTime::createFromFormat('Y-m-d\TH:i', $classDateTime);
-        if (!$dateTime) {
-            sendAlert("error", "❌ Invalid date/time format.");
-        }
+        // Find ClassID
+        $lookup = $conn->prepare("
+            SELECT c.ClassID FROM Classes c 
+            JOIN Facilities f ON f.FacilityID = f.FacilityID 
+            WHERE c.Title = ? AND f.Facility_Name = ? AND c.Class_Date = ? AND c.Class_Start_Time = ? AND c.Status = 'active'
+        ");
+        $lookup->bind_param("ssss", $className, $facilityName, $date, $time);
+        $lookup->execute();
+        $res = $lookup->get_result()->fetch_assoc();
+        $lookup->close();
 
-        $classDate      = $dateTime->format('Y-m-d');
-        $classStartTime = $dateTime->format('H:i:s');
-
-        // Lookup FacilityID
-        $facStmt = $conn->prepare("SELECT FacilityID FROM Facilities WHERE Facility_Name = ? AND Status = 'active'");
-        $facStmt->bind_param("s", $facility);
-        $facStmt->execute();
-        $facResult  = $facStmt->get_result();
-        $facilityId = null;
-        if ($facRow = $facResult->fetch_assoc()) {
-            $facilityId = (int)$facRow['FacilityID'];
-        }
-        $facStmt->close();
-
-        if (!$facilityId) {
-            sendAlert("error", "❌ Invalid facility selected.");
-        }
-
-        // Lookup class
-        $classStmt = $conn->prepare(
-            "SELECT ClassID FROM Classes
-             WHERE Title = ? AND FacilityID = ? AND Class_Date = ? AND Class_Start_Time = ? AND Status = 'active'"
-        );
-        $classStmt->bind_param("siss", $className, $facilityId, $classDate, $classStartTime);
-        $classStmt->execute();
-        $classResult = $classStmt->get_result();
-
-        if ($classRow = $classResult->fetch_assoc()) {
-            $classId = (int)$classRow['ClassID'];
-
+        if ($res) {
+            $id = (int)$res['ClassID'];
             $insertStmt = $conn->prepare("CALL RegisterForClass(?, ?)");
-            $insertStmt->bind_param("ii", $userId, $classId);
+            $insertStmt->bind_param("ii", $userId, $id);
             $insertStmt->execute();
             $insertStmt->close();
 
-            // ── Notify instructor ─────────────────────────────────
-            notifyInstructor($conn, $classId, $studentName);
-
-            $conn->close();
+            notifyInstructor($conn, $id, $studentName);
             sendAlert("success", "Successfully registered!");
         } else {
-            sendAlert("error", "❌ Class not found at this facility, date, or time.");
+            sendAlert("error", "❌ Class not found.");
         }
-
-    } else {
-        if ($action === 'add_by_id') sendJson(false, 'Invalid action.');
-        sendAlert("error", "❌ Invalid action.");
     }
 
-} catch (mysqli_sql_exception $e) {
-    if (($action ?? '') === 'add_by_id') {
-        sendJson(false, $e->getMessage());
-    }
+} catch (Exception $e) {
+    if (($action ?? '') === 'add_by_id') sendJson(false, $e->getMessage());
     sendAlert("error", $e->getMessage());
 }
-?>
