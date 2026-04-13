@@ -109,7 +109,7 @@ function require_instructor() {
  *        Used in profile_dual.php to display instructor-only navigation
  * 
  * Parameters:
- *   @param $userId (optional) - UserID to check. If null, uses current session user
+ *   @param int|null $userId UserID to check. If null, uses current session user
  * 
  * Example:
  *   if (is_instructor($_SESSION['user_id'])) {
@@ -225,7 +225,7 @@ function require_staff_access() {
  *        Used in profile_dual.php to display staff-only navigation
  * 
  * Parameters:
- *   @param $userId (optional) - UserID to check. If null, uses current session user
+ *   @param int|null $userId UserID to check. If null, uses current session user
  * 
  * Example:
  *   if (is_staff_member($_SESSION['user_id'])) {
@@ -275,6 +275,43 @@ function is_staff_member($userId = null) {
     $conn->close();
     
     return $isInstructor || $isAdmin || $isFacilityManager;
+}
+
+/**
+ * IS ADMIN USER - Check helper function for admin role
+ *
+ * Purpose: Determine if a user (or current user) is in Admins table
+ * Returns: boolean - true if user is an admin, false otherwise
+ */
+function is_admin_user($userId = null) {
+    if ($userId === null) {
+        if (empty($_SESSION['user_id'])) {
+            return false;
+        }
+        $userId = (int)$_SESSION['user_id'];
+    }
+
+    $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
+    if (!$env) {
+        return false;
+    }
+
+    $conn = new mysqli($env['DB_HOST'], $env['DB_USER'], $env['DB_PASS'], $env['DB_NAME']);
+    if ($conn->connect_error) {
+        return false;
+    }
+
+    // UI helper for admin-only links/pages; checks membership in Admins table.
+    $stmt = $conn->prepare("SELECT UserID FROM Admins WHERE UserID = ? LIMIT 1");
+    $stmt->bind_param("i", $userId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $isAdmin = $result->num_rows > 0;
+
+    $stmt->close();
+    $conn->close();
+
+    return $isAdmin;
 }
 
 // // Check that the logged-in user owns a resource (uses PDO)
