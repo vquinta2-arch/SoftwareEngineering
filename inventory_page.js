@@ -120,10 +120,9 @@ function wireCategoryCards() {
         });
     });
 }
-
 function wireSearchInput() {
     const searchInput = document.getElementById('searchClass');
-        if (searchInput) {
+    if (searchInput) {
         searchInput.addEventListener('input', e => filterVisibleClasses(e.target.value.toLowerCase()));
     }
 }
@@ -179,7 +178,7 @@ async function loadReservations() {
     } catch (err) {
         console.error(err);
         reservedContainer.innerHTML = '<p class="empty-state">❌ Failed to load classes</p>';
-            }
+    }
 }
 
 // --- MODAL LOGIC: EDIT/SWAP ---
@@ -240,7 +239,7 @@ async function findSimilarClasses() {
         }).join('');
     } catch (err) {
         listContainer.innerHTML = '<p class="empty-state">❌ Error loading alternatives.</p>';
-            }
+    }
 }
 
 async function swapReservation(oldClassId, newClassId) {
