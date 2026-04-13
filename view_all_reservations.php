@@ -25,16 +25,6 @@ if ($conn->connect_error) {
     die("❌ DB Connection failed: " . $conn->connect_error);
 }
 
-// Handle DELETE
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['class_id']) && isset($_POST['user_id'])) {
-    // In your schema, the PK is a composite of ClassID and UserID
-    $stmt = $conn->prepare("DELETE FROM Reservations WHERE ClassID = ? AND UserID = ?");
-    $stmt->bind_param("ii", $_POST['class_id'], $_POST['user_id']);
-    $stmt->execute();
-    $stmt->close();
-    exit;
-}
-
 // Handle FETCH
 if (isset($_GET['action']) && $_GET['action'] === 'fetch') {
     
@@ -98,7 +88,6 @@ $conn->close();
                         <th>User Email</th>
                         <th>Start Time</th>
                         <th>End Time</th>
-                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody id="reservationTableBody">
@@ -106,8 +95,7 @@ $conn->close();
             </table>
         </div>
     </div>
-
+    
     <script src="view_all_reservations.js"></script>
 </body>
 </html>
-
