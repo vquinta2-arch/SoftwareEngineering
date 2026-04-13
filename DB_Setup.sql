@@ -87,6 +87,7 @@ CREATE TABLE FacilityRooms(
 
 ALTER TABLE FacilityRooms AUTO_INCREMENT = 1000;
 --
+-- Addition of overriding fields for Sprint 5
 CREATE TABLE Classes(
 	ClassID INT AUTO_INCREMENT UNIQUE NOT NULL,
     InstructID INT,
@@ -99,9 +100,13 @@ CREATE TABLE Classes(
 	Title NVARCHAR(50) NOT NULL,
 	Description NVARCHAR(150) NOT NULL,
     Status ENUM('active', 'deactivated') DEFAULT 'active',
+    Cancel_Reason TEXT DEFAULT NULL,
+    Cancelled_By_UserID INT DEFAULT NULL,
+    Cancelled_At DATETIME DEFAULT NULL,
     CONSTRAINT FK_Classes_InstructID FOREIGN KEY (InstructID) REFERENCES Instructors(InstructID),
 	CONSTRAINT FK_Classes_FacilityID FOREIGN KEY (FacilityID) REFERENCES Facilities(FacilityID),
 	CONSTRAINT FK_Classes_FacilityRoomID FOREIGN KEY (FacilityRoomID) REFERENCES FacilityRooms(FacilityRoomID),
+    CONSTRAINT FK_Classes_CancelledBy  FOREIGN KEY (Cancelled_By_UserID) REFERENCES Users(UserID) ON DELETE SET NULL,
 	PRIMARY KEY (ClassID, FacilityID, FacilityRoomID)
 );
 
