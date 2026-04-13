@@ -78,7 +78,7 @@ $conn->close();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>View All Users - FitAustin</title>
-    <link rel="stylesheet" href="view_all_reservations.css">
+    <link rel="stylesheet" href="view_all_users.css">
 </head>
 <body>
     <div class="gradient-bg"></div>
