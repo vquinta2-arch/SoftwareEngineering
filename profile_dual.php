@@ -34,7 +34,9 @@ if ($conn->connect_error) {
 // This flag enables/disables the "Staff Dashboard" navigation link in the UI
 // Staff roles include: instructors, admins, and facility managers
 // See: profile_actions section in HTML for where this is used
-$isStaffMember = is_staff_member($userId);
+$isStaffMember = is_staff_member();
+// Separate helper lets us show admin-only controls without granting staff-wide access.
+$isAdminUser = is_admin_user();
 
 // Backward-compatible guard: ensure profile fields exist even on older local DBs
 $requiredProfileColumns = [
@@ -371,6 +373,24 @@ $conn->close();
                     <a href="inventory_page.php" class="btn btn-primary">
                         <i class="fas fa-dumbbell"></i> Browse Classes
                     </a>
+                    <a href="view_all_reservations.php" class="btn btn-primary">
+                        <i class="fas fa-list"></i> All Reservations
+                    </a>
+                    <a href="view_all_users.php" class="btn btn-primary">
+                        <i class="fas fa-users"></i> View Users
+                    </a>
+                    <a href="create_class.php" class="btn btn-primary">
+                        <i class="fas fa-plus-circle"></i> Create Class
+                    </a>
+                    <?php if ($isAdminUser): ?>
+                    <!-- Admin-only entry point for consolidated tooling and destructive actions. -->
+                    <a href="unified_admin.php" class="btn btn-primary" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); margin-top: 8px;">
+                        <i class="fas fa-layer-group"></i> Unified Admin
+                    </a>
+                    <a href="admin_delete_assets.php" class="btn btn-primary" style="background: linear-gradient(135deg, #dd6b20, #c05621); margin-top: 8px;">
+                        <i class="fas fa-trash"></i> Delete Assets (Admin)
+                    </a>
+                    <?php endif; ?>
                     
                     <!-- STAFF DASHBOARD LINK - Conditional display for staff members -->
                     <!-- Shows "Staff Dashboard" link if user has staff privileges (instructor, admin, facility manager) -->
