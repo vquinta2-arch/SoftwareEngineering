@@ -143,6 +143,7 @@ $conn->close();
     <link rel="stylesheet" href="profile_dual.css">
 </head>
 <body>
+    <?php include 'nav_header.php'; ?>
     <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
     
     <div class="dashboard-wrapper">
