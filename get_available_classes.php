@@ -45,6 +45,8 @@ if (isset($_GET['month'])) {
         LEFT JOIN Facilities f ON c.FacilityID = f.FacilityID
         WHERE c.Class_Date LIKE ?
           AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+          AND c.Status = 'active'
+          AND f.Status = 'active'
           $facilityClause
         ORDER BY c.Class_Date ASC
     ";
@@ -114,6 +116,11 @@ if (isset($_GET['date'])) {
         LEFT JOIN Users u          ON i.UserID         = u.UserID
         LEFT JOIN Reservations r   ON c.ClassID        = r.ClassID
         WHERE c.Class_Date = ?
+          AND c.Status = 'active'
+          AND f.Status = 'active'
+          AND fr.Status = 'active'
+          AND (i.Status IS NULL OR i.Status = 'active')
+          AND (u.Status IS NULL OR u.Status = 'active')
           $facilityClause
           $searchClause
         GROUP BY
@@ -168,6 +175,10 @@ try {
             GROUP BY ClassID
         ) res_count ON c.ClassID = res_count.ClassID
         WHERE TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+          AND c.Status = 'active'
+          AND f.Status = 'active'
+          AND (i.Status IS NULL OR i.Status = 'active')
+          AND (u.Status IS NULL OR u.Status = 'active')
         ORDER BY c.Class_Date ASC, c.Class_Start_Time ASC
     ";
 

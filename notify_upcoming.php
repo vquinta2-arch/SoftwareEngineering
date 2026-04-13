@@ -2,23 +2,16 @@
 /**
  * notify_upcoming.php
  * ─────────────────────────────────────────────────────────────────
- * Sprint 4 — User Notifications
- *
- * Run via cron every minute
- *
- * What it does:
- *   1. Finds all classes starting between 9 and 11 minutes from now
- *   2. For each class, finds every user who has a reservation
- *   3. Skips anyone already notified (Notifications_Sent table)
- *   4. Sends a reminder email and records it so it won't fire again
+ * Sprint 4 — User Notifications (Updated for n8n + Gmail API)
  * ─────────────────────────────────────────────────────────────────
  */
 
 // ── Bootstrap ────────────────────────────────────────────────────
-$env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
+$envPath = dirname(__DIR__, 2) . '/.env';
+$env = parse_ini_file($envPath);
 
 if (!$env) {
-    echo "[" . date('Y-m-d H:i:s') . "] ERROR: Could not load .env\n";
+    echo "[" . date('Y-m-d H:i:s') . "] ERROR: Could not load .env at $envPath\n";
     exit(1);
 }
 
@@ -37,9 +30,6 @@ if ($conn->connect_error) {
 $conn->set_charset('utf8mb4');
 
 // ── Find classes starting in 9–11 minutes ────────────────────────
-// The 9–11 minute window means even if cron fires a few seconds
-// late it still catches the class, and the UNIQUE key on
-// Notifications_Sent prevents any duplicate sends.
 $upcomingSQL = "
     SELECT
         c.ClassID,
@@ -51,7 +41,7 @@ $upcomingSQL = "
         fr.Room_Name,
         CONCAT(u_inst.First_Name, ' ', u_inst.Last_Name) AS Instructor_Name
     FROM Classes c
-    JOIN Facilities    f     ON f.FacilityID      = c.FacilityID
+    JOIN Facilities     f     ON f.FacilityID      = c.FacilityID
     JOIN FacilityRooms fr    ON fr.FacilityRoomID = c.FacilityRoomID
     LEFT JOIN Instructors i  ON i.InstructID      = c.InstructID
     LEFT JOIN Users u_inst   ON u_inst.UserID      = i.UserID
@@ -72,13 +62,13 @@ $notified = 0;
 $skipped  = 0;
 
 while ($class = $upcomingResult->fetch_assoc()) {
-    $classID   = (int)$class['ClassID'];
-    $classDate = $class['Class_Date'];
-    $startTime = formatTime($class['Class_Start_Time']);
-    $endTime   = formatTime($class['Class_End_Time']);
-    $title     = $class['Title'];
-    $facility  = $class['Facility_Name'];
-    $room      = $class['Room_Name'];
+    $classID    = (int)$class['ClassID'];
+    $classDate  = $class['Class_Date'];
+    $startTime  = date('g:i A', strtotime($class['Class_Start_Time']));
+    $endTime    = date('g:i A', strtotime($class['Class_End_Time']));
+    $title      = $class['Title'];
+    $facility   = $class['Facility_Name'];
+    $room       = $class['Room_Name'];
     $instructor = $class['Instructor_Name'] ?: 'TBA';
     $friendlyDate = date('l, F j, Y', strtotime($classDate));
 
@@ -111,19 +101,36 @@ while ($class = $upcomingResult->fetch_assoc()) {
         if ($checkStmt->num_rows > 0) {
             $checkStmt->close();
             $skipped++;
-            continue; // Already sent — skip
+            continue;
         }
         $checkStmt->close();
 
-        // ── Send the email ────────────────────────────────────────
-        $subject = "⏰ Your FitAustin class starts in 10 minutes!";
-        $body    = buildUserReminderEmail($firstName, $title, $friendlyDate, $startTime, $endTime, $facility, $room, $instructor);
-        $headers = buildHeaders();
+        // ── Send to n8n Webhook ────────────────────────────────────────
+        $webhookData = [
+            "email"         => $email,
+            "first_name"    => $firstName,
+            "title"         => $title,
+            "friendly_date" => $friendlyDate,
+            "start_time"    => $startTime,
+            "end_time"      => $endTime,
+            "facility"      => $facility,
+            "room"          => $room,
+            "instructor"    => $instructor
+        ];
 
-        $sent = mail($email, $subject, $body, $headers);
+        $ch = curl_init($env['N8N_WEBHOOK_URL']);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($webhookData));
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
 
-        if ($sent) {
-            // ── Record so we never send this again ────────────────
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        // Success if n8n returns 200 OK
+        if ($httpCode >= 200 && $httpCode < 300) {
+            // ── Record notification ──
             $insertStmt = $conn->prepare(
                 "INSERT IGNORE INTO Notifications_Sent (UserID, ClassID, NotifType)
                  VALUES (?, ?, 'upcoming')"
@@ -132,101 +139,14 @@ while ($class = $upcomingResult->fetch_assoc()) {
             $insertStmt->execute();
             $insertStmt->close();
 
-            echo "[" . date('Y-m-d H:i:s') . "] ✓ Reminded {$email} about ClassID {$classID} ({$title})\n";
+            echo "[" . date('Y-m-d H:i:s') . "] ✓ Reminded {$email} via n8n\n";
             $notified++;
         } else {
-            echo "[" . date('Y-m-d H:i:s') . "] ✗ Failed to email {$email} for ClassID {$classID}\n";
+            echo "[" . date('Y-m-d H:i:s') . "] ✗ n8n error ($httpCode) for {$email}\n";
         }
     }
-
     $usersStmt->close();
 }
 
-echo "[" . date('Y-m-d H:i:s') . "] Done. Notified: {$notified}, Skipped (already sent): {$skipped}\n";
+echo "[" . date('Y-m-d H:i:s') . "] Done. Notified: {$notified}, Skipped: {$skipped}\n";
 $conn->close();
-exit(0);
-
-
-// ── Helpers ──────────────────────────────────────────────────────
-
-function formatTime(string $t): string {
-    return date('g:i A', strtotime($t));
-}
-
-function buildHeaders(): string {
-    return implode("\r\n", [
-        'MIME-Version: 1.0',
-        'Content-Type: text/html; charset=UTF-8',
-        'From: FitAustin <no-reply@fitaustin.com>',
-        'X-Mailer: PHP/' . phpversion(),
-    ]);
-}
-
-function buildUserReminderEmail(
-    string $firstName,
-    string $title,
-    string $date,
-    string $start,
-    string $end,
-    string $facility,
-    string $room,
-    string $instructor
-): string {
-    return <<<HTML
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <style>
-    body { font-family: Arial, sans-serif; background: #f0f0fb; margin: 0; padding: 0; }
-    .wrapper { max-width: 560px; margin: 40px auto; background: #ffffff;
-               border-radius: 12px; overflow: hidden;
-               box-shadow: 0 4px 20px rgba(91,79,207,0.15); }
-    .header  { background: linear-gradient(135deg, #3b2f8f, #6c63ff);
-               padding: 32px 36px; text-align: center; }
-    .header h1 { color: #ffffff; font-size: 22px; margin: 0; }
-    .header p  { color: rgba(255,255,255,0.8); font-size: 13px; margin: 6px 0 0; }
-    .body    { padding: 32px 36px; }
-    .body p  { color: #444; font-size: 15px; line-height: 1.6; margin: 0 0 20px; }
-    .card    { background: #f4f3fd; border-left: 4px solid #5b4fcf;
-               border-radius: 8px; padding: 18px 20px; margin-bottom: 24px; }
-    .card .class-title { font-size: 18px; font-weight: bold; color: #3b2f8f; margin-bottom: 10px; }
-    .card .row { font-size: 13px; color: #555; margin: 4px 0; }
-    .card .row strong { color: #222; }
-    .cta     { text-align: center; margin-top: 8px; }
-    .cta a   { background: #5b4fcf; color: #ffffff; text-decoration: none;
-               padding: 12px 28px; border-radius: 8px; font-size: 14px;
-               font-weight: bold; display: inline-block; }
-    .footer  { text-align: center; padding: 20px 36px;
-               font-size: 11px; color: #aaa; border-top: 1px solid #eee; }
-  </style>
-</head>
-<body>
-  <div class="wrapper">
-    <div class="header">
-      <h1>⏰ Starting in 10 minutes!</h1>
-      <p>Your FitAustin class is almost here</p>
-    </div>
-    <div class="body">
-      <p>Hey {$firstName}! Just a heads-up — your class is starting very soon. Time to get ready!</p>
-      <div class="card">
-        <div class="class-title">{$title}</div>
-        <div class="row">📅 <strong>Date:</strong> {$date}</div>
-        <div class="row">🕐 <strong>Time:</strong> {$start} – {$end}</div>
-        <div class="row">📍 <strong>Location:</strong> {$facility}</div>
-        <div class="row">🚪 <strong>Room:</strong> {$room}</div>
-        <div class="row">👤 <strong>Instructor:</strong> {$instructor}</div>
-      </div>
-      <div class="cta">
-        <a href="profile_dual.php">View My Schedule</a>
-      </div>
-    </div>
-    <div class="footer">
-      You're receiving this because you have a reservation at FitAustin.<br>
-      © 2026 FitAustin · Austin, TX
-    </div>
-  </div>
-</body>
-</html>
-HTML;
-}
