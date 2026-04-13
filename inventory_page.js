@@ -1,3 +1,9 @@
+/**
+ * INVENTORY PAGE LOGIC
+ * - Handles class loading, searching, and reservation management.
+ * - Manages both Reschedule (Edit) and Cancellation (Optional Reason) modals.
+ */
+
 function createClassItemMarkup(item, isReserved = false) {
     const dateObj = new Date(`${item.Class_Date}T${item.Class_Start_Time}`);
     const dateStr = dateObj.toLocaleDateString('en-US', {
@@ -18,23 +24,20 @@ function createClassItemMarkup(item, isReserved = false) {
         });
     }
 
-    // Include facility name and end time if available
     let facilityStr = item.Facility_Name ? `<p><i class="fas fa-building"></i> ${item.Facility_Name}</p>` : '';
     let endTimeDisplay = endTimeStr ? `<p><i class="fas fa-clock"></i> Ends: ${endTimeStr}</p>` : '';
 
+    // Action buttons: Cancel now triggers the reason modal instead of immediate submission
     let actionBtn = isReserved ? `
         <div class="action-buttons" style="margin-top: 0;">
             <button type="button" class="btn btn-edit btn-small" 
                 onclick="event.stopPropagation(); openEditModal(${item.ClassID}, '${item.Title.replace(/'/g, "\\'")}')">
                 <i class="fas fa-edit"></i> Edit
             </button>
-            <form action="manage_class.php" method="POST" style="margin:0;">
-                <input type="hidden" name="action" value="drop">
-                <input type="hidden" name="classId" value="${item.ClassID}">
-                <button type="submit" class="btn btn-danger btn-small">
-                    <i class="fas fa-trash"></i> Cancel
-                </button>
-            </form>
+            <button type="button" class="btn btn-danger btn-small" 
+                onclick="event.stopPropagation(); openCancelReasonModal(${item.ClassID})">
+                <i class="fas fa-trash"></i> Cancel
+            </button>
         </div>` : '';
 
     return `
@@ -129,7 +132,7 @@ async function loadReservations() {
     }
 }
 
-// MODAL LOGIC
+// --- MODAL LOGIC: EDIT/SWAP ---
 let isModalOpening = false;
 
 function openEditModal(oldClassId, classTitle) {
@@ -142,11 +145,7 @@ function openEditModal(oldClassId, classTitle) {
     document.getElementById('similarClassesList').innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Searching...</div>';
     
     modal.style.display = 'block';
-
-    // Automatic search
     findSimilarClasses();
-    
-    // Reset the flag after a short delay to allow the modal to stabilize
     setTimeout(() => { isModalOpening = false; }, 500);
 }
 
@@ -186,7 +185,7 @@ async function findSimilarClasses() {
                     <button type="button" class="btn btn-success btn-small" 
                         onclick="swapReservation(${oldClassId}, ${item.ClassID})">
                         <i class="fas fa-exchange-alt"></i> Switch
-                    </button>
+                   </button>
                 </div>`;
         }).join('');
     } catch (err) {
@@ -215,22 +214,40 @@ async function swapReservation(oldClassId, newClassId) {
     }
 }
 
+// --- MODAL LOGIC: CANCELLATION REASON ---
+function openCancelReasonModal(classId) {
+    const modal = document.getElementById('cancelReasonModal');
+    const classIdInput = document.getElementById('cancelTargetClassId');
+    const reasonTextarea = document.getElementById('cancel_reason');
+    
+    if (modal && classIdInput) {
+        classIdInput.value = classId;
+        if (reasonTextarea) reasonTextarea.value = ''; // Reset the reason
+        modal.style.display = 'block';
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     showStatusBanner();
     wireSearchInput();
     wireCategoryCards();
     loadReservations();
 
-    const modal = document.getElementById('editModal');
-    const closeBtn = document.querySelector('#editModal .close');
+    // Elements for both modals
+    const editModal = document.getElementById('editModal');
+    const cancelModal = document.getElementById('cancelReasonModal');
+    
+    const closeEditX = document.querySelector('#editModal .close');
+    const closeCancelX = document.querySelector('.close-cancel');
+    const abortCancelBtn = document.getElementById('abortCancelBtn');
 
-    if (closeBtn) closeBtn.onclick = () => modal.style.display = 'none';
-
+    // Close logic
+    if (closeEditX) closeEditX.onclick = () => editModal.style.display = 'none';
+    if (closeCancelX) closeCancelX.onclick = () => cancelModal.style.display = 'none';
+    if (abortCancelBtn) abortCancelBtn.onclick = () => cancelModal.style.display = 'none';
     window.onclick = (event) => {
-        // Only close if clicking the background overlay
-        if (event.target === modal) {
-            modal.style.display = 'none';
-        }
+        if (event.target === editModal) editModal.style.display = 'none';
+        if (event.target === cancelModal) cancelModal.style.display = 'none';
     };
 
     // Alert handling
