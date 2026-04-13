@@ -31,6 +31,7 @@ if (isset($_SESSION['alert'])) {
 </head>
 
 <body>
+    <?php include 'nav_header.php'; ?>
     <?php if ($alert): ?>
       <div id="alertBox" class="custom-alert <?= htmlspecialchars($alert['type']) ?>">
           <span><?= htmlspecialchars($alert['message']) ?></span>
@@ -42,7 +43,7 @@ if (isset($_SESSION['alert'])) {
         <div class="header">
             <div class="header-row">
                 <div class="header-left">
-                    <a href="home_page.html" class="brand-link">
+                    <a href="home_page.php" class="brand-link">
                         <h1 class="brand-title"><i class="fas fa-dumbbell"></i> FitAustin</h1>
                     </a>
                     <p>Manage your workout classes and gym schedule</p>
