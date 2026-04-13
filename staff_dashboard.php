@@ -1,14 +1,12 @@
 <?php
 /**
  * STAFF DASHBOARD - Instructor View
- * 
- * Purpose: Provides a comprehensive dashboard for instructors to:
- *   - View upcoming classes they're teaching
- *   - See enrolled students for each class
- *   - Manage their work hours/availability
- *   - Access class statistics
- * 
- * Access: Only instructors (verified via Instructors table)
+ * * Purpose: Provides a comprehensive dashboard for instructors to:
+ * - View upcoming classes they're teaching
+ * - See enrolled students for each class
+ * - Manage their work hours/availability
+ * - Access class statistics
+ * * Access: Only instructors (verified via Instructors table)
  * Sprint Feature: Staff Management (20 points)
  */
 
@@ -40,14 +38,13 @@ if ($conn->connect_error) {
 }
 
 // ─────────────────────────────────────────
-// AUTHORIZATION CHECK: Verify user has staff access (instructor, admin, or facility manager)
+// AUTHORIZATION CHECK
 // ─────────────────────────────────────────
 require_staff_access();
 
 // ─────────────────────────────────────────
-// FETCH INSTRUCTOR PROFILE INFORMATION (for instructors only)
+// FETCH INSTRUCTOR PROFILE INFORMATION
 // ─────────────────────────────────────────
-// Query the Instructors table to get instructor-specific data (only if user is an instructor)
 $instructorStmt = $conn->prepare("SELECT InstructID, Profession, Hours_Start_Time, Hours_End_Time FROM Instructors WHERE UserID = ? AND Status = 'active'");
 $instructorStmt->bind_param("i", $userId);
 $instructorStmt->execute();
@@ -55,16 +52,14 @@ $instructorResult = $instructorStmt->get_result();
 $instructor = $instructorResult->fetch_assoc();
 $instructorStmt->close();
 
-// Set instructor variables (will be null if user is not an instructor)
 $instructorId = $instructor ? $instructor['InstructID'] : null;
 $profession = $instructor ? $instructor['Profession'] : 'Staff Member';
 $hoursStart = $instructor ? $instructor['Hours_Start_Time'] : '09:00';
 $hoursEnd = $instructor ? $instructor['Hours_End_Time'] : '17:00';
 
 // ─────────────────────────────────────────
-// FETCH INSTRUCTOR PROFILE INFORMATION
+// FETCH USER PROFILE DETAILS
 // ─────────────────────────────────────────
-// Get user details (name, email, bio, profile photo) for display on dashboard
 $userStmt = $conn->prepare("SELECT First_Name, Last_Name, Email, Profile_Bio, Profile_Photo_Path FROM Users WHERE UserID = ? AND Status = 'active'");
 $userStmt->bind_param("i", $userId);
 $userStmt->execute();
@@ -76,16 +71,12 @@ if (!$user) {
     die("User not found");
 }
 
-// Generate user initials for avatar fallback (e.g., "JD" for John Doe)
 $initials = strtoupper(substr($user['First_Name'] ?? 'U', 0, 1) . substr($user['Last_Name'] ?? '', 0, 1));
 $profilePhotoUrl = '';
 
-// Verify profile photo exists and construct accessible URL
 if (!empty($user['Profile_Photo_Path'])) {
     $candidatePhotoPath = str_replace('\\', '/', $user['Profile_Photo_Path']);
     $absolutePhotoPath = __DIR__ . '/' . $candidatePhotoPath;
-
-    // Only display photos from the profile_photos directory for security
     if (strpos($candidatePhotoPath, 'uploads/profile_photos/') === 0 && file_exists($absolutePhotoPath)) {
         $profilePhotoUrl = $candidatePhotoPath . '?v=' . filemtime($absolutePhotoPath);
     }
@@ -94,8 +85,6 @@ if (!empty($user['Profile_Photo_Path'])) {
 // ─────────────────────────────────────────
 // FETCH UPCOMING CLASSES
 // ─────────────────────────────────────────
-// Retrieve all future classes taught by this instructor with enrollment data
-// Uses NOW() to exclude past classes and groups by ClassID to avoid duplicates
 $upcomingStmt = $conn->prepare(
     "SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, 
             f.Facility_Name, fr.Room_Name, c.Capacity,
@@ -119,20 +108,14 @@ $todayClasses = [];
 $futureClasses = [];
 $today = new DateTime('today');
 
-// Process each class and categorize as today's or future
 while ($row = $upcomingResult->fetch_assoc()) {
-    // Format dates for user-friendly display (converts database format to readable format)
     $date = DateTime::createFromFormat('Y-m-d H:i:s', $row['Class_Date'] . ' ' . $row['Class_Start_Time']);
     $endTime = DateTime::createFromFormat('Y-m-d H:i:s', $row['Class_Date'] . ' ' . $row['Class_End_Time']);
     if ($date && $endTime) {
         $row['formatted_date'] = $date->format('M d, Y');
         $row['formatted_time'] = $date->format('g:i A') . ' - ' . $endTime->format('g:i A');
-    } else {
-        $row['formatted_date'] = $row['Class_Date'];
-        $row['formatted_time'] = $row['Class_Start_Time'] . ' - ' . $row['Class_End_Time'];
     }
     
-    // Separate today's classes from future classes for better UX
     $classDay = DateTime::createFromFormat('Y-m-d', $row['Class_Date']);
     if ($classDay && $classDay->format('Y-m-d') === $today->format('Y-m-d')) {
         $todayClasses[] = $row;
@@ -143,10 +126,8 @@ while ($row = $upcomingResult->fetch_assoc()) {
 $upcomingStmt->close();
 
 // ─────────────────────────────────────────
-// FETCH ENROLLED STUDENTS FOR EACH CLASS
+// FETCH ENROLLED STUDENTS (Roster)
 // ─────────────────────────────────────────
-// Build a lookup array: ClassID => [array of enrolled students]
-// This allows efficient display of student rosters without multiple queries in the template
 $studentReservationsStmt = $conn->prepare(
     "SELECT DISTINCT r.ClassID, r.UserID, u.First_Name, u.Last_Name, u.Email, c.Class_Date, c.Class_Start_Time
      FROM Reservations r
@@ -163,7 +144,6 @@ $studentReservationsStmt->execute();
 $studentReservationsResult = $studentReservationsStmt->get_result();
 $studentReservations = [];
 
-// Organize students by ClassID for easy template access
 while ($row = $studentReservationsResult->fetch_assoc()) {
     $classId = $row['ClassID'];
     if (!isset($studentReservations[$classId])) {
@@ -174,54 +154,28 @@ while ($row = $studentReservationsResult->fetch_assoc()) {
 $studentReservationsStmt->close();
 
 // ─────────────────────────────────────────
-// CALCULATE STATISTICS FOR DASHBOARD CARDS
+// CALCULATE STATISTICS
 // ─────────────────────────────────────────
-
-// Total classes taught (lifetime count for this instructor, only active counts)
-$countClassesStmt = $conn->prepare("
-    SELECT COUNT(*) as TotalClasses
-    FROM Classes
-    WHERE InstructID = ? AND Status = 'active'
-");
+$countClassesStmt = $conn->prepare("SELECT COUNT(*) as TotalClasses FROM Classes WHERE InstructID = ? AND Status = 'active'");
 $countClassesStmt->bind_param("i", $instructorId);
 $countClassesStmt->execute();
-$countClassesResult = $countClassesStmt->get_result();
-$countClassesRow = $countClassesResult->fetch_assoc();
-$totalClasses = $countClassesRow['TotalClasses'];
+$totalClasses = $countClassesStmt->get_result()->fetch_assoc()['TotalClasses'];
 $countClassesStmt->close();
 
-// Total unique students enrolled in upcoming classes (only active counts)
 $countStudentsStmt = $conn->prepare("
     SELECT COUNT(DISTINCT r.UserID) as TotalStudents
     FROM Reservations r
     INNER JOIN Classes c ON r.ClassID = c.ClassID
     INNER JOIN Users u ON r.UserID = u.UserID
-    WHERE c.InstructID = ? 
-      AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
-      AND c.Status = 'active'
-      AND u.Status = 'active'
+    WHERE c.InstructID = ? AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW() AND c.Status = 'active' AND u.Status = 'active'
 ");
 $countStudentsStmt->bind_param("i", $instructorId);
 $countStudentsStmt->execute();
-$countStudentsResult = $countStudentsStmt->get_result();
-$countStudentsRow = $countStudentsResult->fetch_assoc();
-$totalStudents = $countStudentsRow['TotalStudents'];
+$totalStudents = $countStudentsStmt->get_result()->fetch_assoc()['TotalStudents'];
 $countStudentsStmt->close();
 
-// Close database connection - all data fetching complete
 $conn->close();
 ?>
-<!DOCTYPE html>
-<!-- 
-     STAFF DASHBOARD HTML TEMPLATE
-     
-     Two-panel layout:
-     LEFT PANEL:  Profile card, statistics (upcoming classes, enrolled students, total classes), work hours management
-     RIGHT PANEL: Today's classes, upcoming classes with enrolled student rosters
-     
-     Modal dialog for updating work hours with validation
-     Status banner for operation feedback (success/error messages)
--->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -230,15 +184,13 @@ $conn->close();
     <title>Staff Dashboard - FitAustin</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="staff_dashboard.css?v=<?php echo file_exists(__DIR__ . '/staff_dashboard.css') ? filemtime(__DIR__ . '/staff_dashboard.css') : time(); ?>">
+    <link rel="stylesheet" href="staff_dashboard.css?v=<?php echo time(); ?>">
 </head>
 <body>
     <?php include 'nav_header.php'; ?>
-    <!-- Status Banner - Shows success/error messages -->
     <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
     
     <div class="dashboard-wrapper">
-        <!-- LEFT PANEL: Staff Profile + Stats + Availability -->
         <div class="left-panel">
             <div class="profile-card">
                 <div class="profile-avatar-wrap">
@@ -254,25 +206,18 @@ $conn->close();
                 <p class="profession"><i class="fas fa-briefcase"></i> <?php echo htmlspecialchars($profession); ?></p>
 
                 <div class="profile-actions">
-                    <a href="profile_dual.php" class="btn btn-primary">
-                        <i class="fas fa-user"></i> My Profile
+                    <a href="profile_dual.php" class="btn btn-primary"><i class="fas fa-user"></i> My Profile</a>
+                    <a href="inventory_page.php" class="btn btn-primary"><i class="fas fa-dumbbell"></i> Browse Classes</a>
+                    <a href="view_all_reservations.php" class="btn btn-primary"><i class="fas fa-list"></i> All Reservations</a>
+                    <a href="view_all_users.php" class="btn btn-primary"><i class="fas fa-users"></i> View Users</a>
+                    <a href="create_class.php" class="btn btn-primary"><i class="fas fa-plus-circle"></i> Create Class</a>
+                    
+                    <a href="instructor_cancel.php" class="btn btn-secondary" style="background: #f87171; border-color: #ef4444; color: white;">
+                        <i class="fas fa-times-circle"></i> Cancel Class
                     </a>
-                    <a href="inventory_page.php" class="btn btn-primary">
-                        <i class="fas fa-dumbbell"></i> Browse Classes
-                    </a>
-                    <a href="view_all_reservations.php" class="btn btn-primary">
-                        <i class="fas fa-list"></i> All Reservations
-                    </a>
-                    <a href="view_all_users.php" class="btn btn-primary">
-                        <i class="fas fa-users"></i> View Users
-                    </a>
-                    <a href="create_class.php" class="btn btn-primary">
-                        <i class="fas fa-plus-circle"></i> Create Class
-                    </a>
+
                     <form method="POST" action="logout.php" style="display:inline;margin-left:8px;">
-                        <button type="submit" class="btn btn-secondary">
-                            <i class="fas fa-sign-out-alt"></i> Log Out
-                        </button>
+                        <button type="submit" class="btn btn-secondary"><i class="fas fa-sign-out-alt"></i> Log Out</button>
                     </form>
                 </div>
             </div>
@@ -301,11 +246,8 @@ $conn->close();
                 </div>
             </div>
 
-            <!-- Availability Management Card -->
             <div class="availability-card">
-                <div class="availability-header">
-                    <h2><i class="fas fa-clock"></i> Work Hours</h2>
-                </div>
+                <div class="availability-header"><h2><i class="fas fa-clock"></i> Work Hours</h2></div>
                 <div class="availability-display">
                     <p><strong>Current Hours:</strong></p>
                     <p class="hours-range">
@@ -320,14 +262,9 @@ $conn->close();
             </div>
         </div>
 
-        <!-- RIGHT PANEL: Upcoming Classes -->
         <div class="right-panel">
-            <!-- Today's Classes -->
             <div class="panel-section">
-                <div class="section-header">
-                    <i class="fas fa-sun"></i>
-                    <h2>Today's Classes</h2>
-                </div>
+                <div class="section-header"><i class="fas fa-sun"></i><h2>Today's Classes</h2></div>
                 <?php if (!empty($todayClasses)): ?>
                     <div class="class-list">
                         <?php foreach ($todayClasses as $class): ?>
@@ -336,11 +273,10 @@ $conn->close();
                                     <h3><?php echo htmlspecialchars($class['Title']); ?></h3>
                                     <span class="class-status"><?php echo $class['Enrolled']; ?>/<?php echo $class['Capacity']; ?> enrolled</span>
                                 </div>
-                                <p><i class="fas fa-building"></i> <?php echo htmlspecialchars($class['Facility_Name']); ?> • <?php echo htmlspecialchars($class['Room_Name']); ?></p>
-                                <p><i class="far fa-calendar"></i> <?php echo $class['formatted_date']; ?> at <?php echo $class['formatted_time']; ?></p>
+                                <p><i class="fas fa-building"></i> <?php echo htmlspecialchars($class['Facility_Name'] . ' • ' . $class['Room_Name']); ?></p>
+                                <p><i class="far fa-calendar"></i> <?php echo $class['formatted_date'] . ' at ' . $class['formatted_time']; ?></p>
                                 
-                                <!-- Students enrolled in this class -->
-                                <?php if (isset($studentReservations[$class['ClassID']]) && !empty($studentReservations[$class['ClassID']])): ?>
+                                <?php if (isset($studentReservations[$class['ClassID']])): ?>
                                     <div class="students-section">
                                         <p class="students-title">Enrolled Students:</p>
                                         <div class="students-list">
@@ -352,25 +288,17 @@ $conn->close();
                                             <?php endforeach; ?>
                                         </div>
                                     </div>
-                                <?php else: ?>
-                                    <p class="no-students">No students enrolled yet</p>
-                                <?php endif; ?>
+                               <?php endif; ?>
                             </div>
                         <?php endforeach; ?>
                     </div>
                 <?php else: ?>
-                    <div class="no-data">
-                        <p>No classes scheduled for today.</p>
-                    </div>
+                    <div class="no-data"><p>No classes scheduled for today.</p></div>
                 <?php endif; ?>
             </div>
 
-            <!-- Upcoming Classes -->
             <div class="panel-section">
-                <div class="section-header">
-                    <i class="fas fa-calendar-check"></i>
-                    <h2>Upcoming Classes</h2>
-                </div>
+                <div class="section-header"><i class="fas fa-calendar-check"></i><h2>Upcoming Classes</h2></div>
                 <?php if (!empty($futureClasses)): ?>
                     <div class="class-list">
                         <?php foreach ($futureClasses as $class): ?>
@@ -379,38 +307,18 @@ $conn->close();
                                     <h3><?php echo htmlspecialchars($class['Title']); ?></h3>
                                     <span class="class-status"><?php echo $class['Enrolled']; ?>/<?php echo $class['Capacity']; ?> enrolled</span>
                                 </div>
-                                <p><i class="fas fa-building"></i> <?php echo htmlspecialchars($class['Facility_Name']); ?> • <?php echo htmlspecialchars($class['Room_Name']); ?></p>
-                                <p><i class="far fa-calendar"></i> <?php echo htmlspecialchars($class['formatted_date']); ?> at <?php echo htmlspecialchars($class['formatted_time']); ?></p>
-                                
-                                <!-- Students enrolled in this class -->
-                                <?php if (isset($studentReservations[$class['ClassID']]) && !empty($studentReservations[$class['ClassID']])): ?>
-                                    <div class="students-section">
-                                        <p class="students-title">Enrolled Students:</p>
-                                        <div class="students-list">
-                                            <?php foreach ($studentReservations[$class['ClassID']] as $student): ?>
-                                                <div class="student-item">
-                                                    <span class="student-name"><?php echo htmlspecialchars($student['First_Name'] . ' ' . $student['Last_Name']); ?></span>
-                                                    <span class="student-email"><?php echo htmlspecialchars($student['Email']); ?></span>
-                                                </div>
-                                            <?php endforeach; ?>
-                                        </div>
-                                    </div>
-                                <?php else: ?>
-                                    <p class="no-students">No students enrolled yet</p>
-                                <?php endif; ?>
+                                <p><i class="fas fa-building"></i> <?php echo htmlspecialchars($class['Facility_Name'] . ' • ' . $class['Room_Name']); ?></p>
+                                <p><i class="far fa-calendar"></i> <?php echo $class['formatted_date'] . ' at ' . $class['formatted_time']; ?></p>
                             </div>
                         <?php endforeach; ?>
                     </div>
                 <?php else: ?>
-                    <div class="no-data">
-                        <p>No upcoming classes scheduled. <a href="create_class.php">Create a new class!</a></p>
-                    </div>
+                    <div class="no-data"><p>No upcoming classes scheduled.</p></div>
                 <?php endif; ?>
             </div>
         </div>
     </div>
 
-    <!-- Availability Management Modal -->
     <div id="availabilityModal" class="modal" style="display: none;">
         <div class="modal-content">
             <div class="modal-header">
@@ -418,18 +326,15 @@ $conn->close();
                 <button class="modal-close" id="closeAvailabilityModal">&times;</button>
             </div>
             <div class="modal-body">
-                <p class="modal-info">Adjust your available hours. Note: You cannot set hours that would invalidate existing reservations.</p>
                 <form id="availabilityForm" method="POST" action="update_staff_availability.php">
                     <div class="form-group">
-                        <label for="startTime">Start Time</label>
-                        <input type="time" id="startTime" name="start_time" value="<?php echo htmlspecialchars($hoursStart); ?>" required>
+                        <label>Start Time</label>
+                        <input type="time" name="start_time" value="<?php echo htmlspecialchars($hoursStart); ?>" required>
                     </div>
-                    
                     <div class="form-group">
-                        <label for="endTime">End Time</label>
-                        <input type="time" id="endTime" name="end_time" value="<?php echo htmlspecialchars($hoursEnd); ?>" required>
+                        <label>End Time</label>
+                        <input type="time" name="end_time" value="<?php echo htmlspecialchars($hoursEnd); ?>" required>
                     </div>
-
                     <div class="form-actions">
                         <button type="button" class="btn btn-secondary" id="cancelAvailabilityBtn">Cancel</button>
                         <button type="submit" class="btn btn-primary">Update Hours</button>
@@ -440,86 +345,48 @@ $conn->close();
     </div>
 
     <script>
-        /**
-         * MODAL DIALOG MANAGEMENT - Work Hours Editor
-         * 
-         * Handles user interactions with the availability (work hours) management modal:
-         * - Opening modal when "Adjust Hours" button is clicked
-         * - Closing modal via X button, Cancel button, or clicking outside the modal
-         * - Form submission sends data to update_staff_availability.php
-         */
-        
-        // Get modal and button elements
+        // Modal Logic
         const modal = document.getElementById('availabilityModal');
         const openBtn = document.getElementById('openAvailabilityModal');
         const closeBtn = document.getElementById('closeAvailabilityModal');
         const cancelBtn = document.getElementById('cancelAvailabilityBtn');
 
-        // Open modal when "Adjust Hours" button clicked
-        openBtn.addEventListener('click', () => {
-            modal.style.display = 'flex';
-        });
+        openBtn.onclick = () => modal.style.display = 'flex';
+        closeBtn.onclick = () => modal.style.display = 'none';
+        cancelBtn.onclick = () => modal.style.display = 'none';
+        window.onclick = (event) => { if (event.target === modal) modal.style.display = 'none'; };
 
-        // Close modal when X button clicked
-        closeBtn.addEventListener('click', () => {
-            modal.style.display = 'none';
-        });
-
-        // Close modal when Cancel button clicked
-        cancelBtn.addEventListener('click', () => {
-            modal.style.display = 'none';
-        });
-
-        // Close modal when user clicks outside the dialog box (on the overlay)
-        window.addEventListener('click', (event) => {
-            if (event.target === modal) {
-                modal.style.display = 'none';
-            }
-        });
-
-        /**
-         * STATUS BANNER NOTIFICATION SYSTEM
-         * 
-         * Displays success/error messages after user actions (e.g., updating hours)
-         * Messages are triggered by URL parameters (?status=hours_updated)
-         * Banner auto-hides after 4 seconds
-         * Cleans URL after displaying message for clean history
-         */
+        // Status Banner & Pop-up Notification Logic
         function showStatusBanner() {
-            // Read status parameter from URL (set by update_staff_availability.php via redirect)
             const urlParams = new URLSearchParams(window.location.search);
             const status = urlParams.get('status');
+            const classId = urlParams.get('id'); // ID of the cancelled class
             
-            // Exit early if no status parameter
             if (!status) return;
             
             const banner = document.getElementById('statusBanner');
-            
-            // Map status codes to user-friendly messages and styling
             const messages = {
                 'hours_updated': { text: '✓ Work hours updated successfully', type: 'success' },
                 'hours_error': { text: '✗ Failed to update work hours', type: 'error' },
-                'hours_conflict': { text: '✗ Cannot update hours: would conflict with existing classes', type: 'error' },
-                'error': { text: '✗ An error occurred', type: 'error' }
+                'cancel_success': { text: `✓ Success: Class #${classId} has been cancelled.`, type: 'success' },
+                'cancel_error': { text: '✗ Error: Could not cancel class.', type: 'error' }
             };
             
-            // Display the appropriate message if status code exists
             const data = messages[status];
             if (data) {
+                // Show browser pop-up for successful cancellation
+                if (status === 'cancel_success') {
+                    alert(`CONFIRMED: Class #${classId} has been successfully cancelled and students have been notified.`);
+                }
+
                 banner.textContent = data.text;
-                // Apply CSS classes for styling (is-success, is-error, etc.)
                 banner.className = `status-banner is-visible is-${data.type}`;
+                setTimeout(() => banner.classList.remove('is-visible'), 4000);
                 
-                // Auto-hide banner after 4 seconds for better UX
-                setTimeout(() => {
-                    banner.classList.remove('is-visible');
-                }, 4000);
-                
-                // Clean URL by removing status parameter (no page reload)
+                // Clean URL
                 window.history.replaceState({}, document.title, window.location.pathname);
             }
         }
-        
         document.addEventListener('DOMContentLoaded', showStatusBanner);
     </script>
 </body>
