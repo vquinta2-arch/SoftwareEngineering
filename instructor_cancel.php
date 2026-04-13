@@ -40,18 +40,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['execute_cancel'])) {
         $stmt->bind_param("siii", $reason, $userId, $classID, $instructorId);
         
         if ($stmt->execute() && $conn->affected_rows > 0) {
-            // Keep reservation records and mark them cancelled for analytics/auditing.
-            $cancelResStmt = $conn->prepare(
-                "UPDATE Reservations
-                 SET Status = 'deactivated',
-                     Cancel_Reason = ?,
-                     Cancelled_At = NOW(),
-                     Cancelled_By_UserID = ?
-                 WHERE ClassID = ? AND Status = 'active'"
-            );
-            $cancelResStmt->bind_param("sii", $reason, $userId, $classID);
-            $cancelResStmt->execute();
-            $cancelResStmt->close();
             
             // FETCH FULL DETAILS (Restored missing fields for n8n)
             $detailStmt = $conn->prepare("
