@@ -55,6 +55,16 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Already registered for this class.";
     END IF;
 
+    -- Prevent instructor from registering for their own class
+    IF EXISTS (
+        SELECT 1 FROM Classes c
+        JOIN Instructors i ON c.InstructID = i.InstructID
+        WHERE c.ClassID = p_ClassID AND i.UserID = p_UserID
+    ) THEN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Instructors cannot register for their own classes.";
+    END IF;
+
     -- Get class details
     SELECT Capacity, Class_Date, Class_Start_Time, Class_End_Time
     INTO v_capacity, v_class_date, v_start_time, v_end_time
