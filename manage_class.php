@@ -172,22 +172,20 @@ try {
     $studentName = $nameResult ? trim($nameResult['First_Name'] . ' ' . $nameResult['Last_Name']) : 'A student';
     $nameStmt->close();
 
-    // ── DROP (SOFT-DELETE) ───────────────────────────────────────
+    // ── DROP ─────────────────────────────────────────────────────
+    // Sprint 5 behavior: keep reservation history by soft-canceling instead of deleting.
     if ($action === 'drop' && $classId) {
-        $reason = trim($_POST['cancel_reason'] ?? '');
-
-        // UPDATED: Now performs a soft-delete (Status = 'deactivated')
-        $updateStmt = $conn->prepare(
-            "UPDATE Reservations 
-             SET Status = 'deactivated', 
-                 Cancel_Reason = ?, 
-                 Cancelled_By_UserID = ?, 
-                 Cancelled_At = NOW() 
+        $cancelStmt = $conn->prepare(
+            "UPDATE Reservations
+             SET Status = 'deactivated',
+                 Cancel_Reason = NULL,
+                 Cancelled_By_UserID = ?,
+                 Cancelled_At = NOW()
              WHERE UserID = ? AND ClassID = ? AND Status = 'active'"
         );
-        $updateStmt->bind_param("siii", $reason, $userId, $userId, $classId);
+        $cancelStmt->bind_param("iii", $userId, $userId, $classId);
 
-        if ($updateStmt->execute() && $updateStmt->affected_rows > 0) {
+        if ($cancelStmt->execute() && $conn->affected_rows > 0) {
             $conn->close();
             sendAlert("success", "Successfully cancelled your reservation.");
         } else {

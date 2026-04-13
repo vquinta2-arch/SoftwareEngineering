@@ -28,13 +28,18 @@ if ($conn->connect_error) {
 // Handle FETCH
 if (isset($_GET['action']) && $_GET['action'] === 'fetch') {
     
-    // Combine Date and Time into a single DATETIME for a precise comparison against NOW()
+        // Combine Date and Time into a single DATETIME for a precise comparison against NOW().
+        // Only active reservations are shown here; cancellations are retained for analytics/audit.
     $query = "SELECT r.ClassID, r.UserID, c.Title, f.Facility_Name, u.Email, c.Class_Date, c.Class_Start_Time, c.Class_End_Time
           FROM Reservations r
           INNER JOIN Classes c ON r.ClassID = c.ClassID
           INNER JOIN Users u ON r.UserID = u.UserID
           INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
-          WHERE TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+            WHERE r.Status = 'active'
+            AND c.Status = 'active'
+            AND u.Status = 'active'
+            AND f.Status = 'active'
+          AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
           ORDER BY c.Class_Date ASC, c.Class_Start_Time ASC";
 
     $result = $conn->query($query);

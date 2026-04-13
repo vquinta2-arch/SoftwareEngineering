@@ -22,11 +22,15 @@ if ($resClass) $metrics['classes'] = $resClass->fetch_assoc()['cnt'];
 $overrideTargets = [
     'classes' => [
         'label' => 'Classes (Override)', 'table' => 'Classes',
-        'keys' => ['ClassID' => 'Class ID', 'FacilityID' => 'Facility ID']
+        'keys' => ['ClassID' => 'Class ID', 'FacilityID' => 'Facility ID'],
+        // Admin overrides are limited to current/future records.
+        'date_guard' => "TIMESTAMP(Class_Date, Class_Start_Time) >= NOW()"
     ],
     'reservations' => [
         'label' => 'Reservations (Override)', 'table' => 'Reservations',
-        'keys' => ['ClassID' => 'Class ID', 'UserID' => 'User ID']
+        'keys' => ['ClassID' => 'Class ID', 'UserID' => 'User ID'],
+        // Reservation guard uses class schedule context.
+        'date_guard' => "ClassID IN (SELECT c.ClassID FROM Classes c WHERE TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW())"
     ]
 ];
 
@@ -43,12 +47,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['execute_override'])) 
             $values[] = (int)($_POST[$col] ?? 0);
         }
         $whereClause = implode(' AND ', $whereParts);
-        $sql = "UPDATE {$target['table']} SET Status = 'deactivated', Cancel_Reason = ?, Cancelled_By_UserID = ?, Cancelled_At = NOW() WHERE $whereClause LIMIT 1";
+        $sql = "UPDATE {$target['table']} SET Status = 'deactivated', Cancel_Reason = ?, Cancelled_By_UserID = ?, Cancelled_At = NOW() WHERE $whereClause AND {$target['date_guard']} AND Status = 'active' LIMIT 1";
         $stmt = $conn->prepare($sql);
         $stmt->bind_param("si" . $types, $reason, $adminUserId, ...$values);
 
         if ($stmt->execute() && $conn->affected_rows > 0) {
             $statusType = 'success'; $statusMessage = "Override successful.";
+
+            // When a class is cancelled, mark all active reservations cancelled too.
+            if ($targetKey === 'classes') {
+                $cascadeStmt = $conn->prepare(
+                    "UPDATE Reservations
+                     SET Status = 'deactivated',
+                         Cancel_Reason = ?,
+                         Cancelled_By_UserID = ?,
+                         Cancelled_At = NOW()
+                     WHERE ClassID = ? AND Status = 'active'"
+                );
+                $classIDForCascade = (int)($_POST['ClassID'] ?? 0);
+                $cascadeStmt->bind_param("sii", $reason, $adminUserId, $classIDForCascade);
+                $cascadeStmt->execute();
+                $cascadeStmt->close();
+            }
 
             // --- START N8N NOTIFICATION LOGIC ---
             $classID = (int)($_POST['ClassID'] ?? 0);
@@ -115,6 +135,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['execute_override'])) 
                             "role" => "student"
                         ];
                     }
+
+                    // Notify assigned instructor too when a specific reservation is overridden.
+                    if (!empty($classData['InstEmail'])) {
+                        $webhookData['recipients'][] = [
+                            "email" => $classData['InstEmail'],
+                            "first_name" => $classData['InstFName'],
+                            "last_name" => $classData['InstLName'],
+                            "role" => "instructor"
+                        ];
+                    }
                 }
 
                 if (!empty($webhookData['recipients'])) {
@@ -129,9 +159,78 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['execute_override'])) 
                 }
             }
         } else {
-            $statusType = 'error'; $statusMessage = "Action failed: Record not found.";
+            $statusType = 'error'; $statusMessage = "Action failed: Record not found, inactive, or not current/future.";
         }
     }
+}
+
+// Recent cancellation log for admin auditing and sprint-demo visibility.
+$recentCancellations = [];
+$cancelLogBaseSql = "
+    SELECT
+        r.ClassID,
+        r.UserID,
+        c.Title AS Class_Title,
+        c.Class_Date,
+        c.Class_Start_Time,
+        r.Cancel_Reason,
+        r.Cancelled_At,
+        COALESCE(CONCAT(u_user.First_Name, ' ', u_user.Last_Name), CONCAT('User #', r.UserID)) AS Reserved_User,
+        COALESCE(CONCAT(u_cancel.First_Name, ' ', u_cancel.Last_Name), 'Unknown') AS Cancelled_By_Name,
+        CASE
+            WHEN r.Cancelled_By_UserID IN (SELECT UserID FROM Admins) THEN 'admin'
+            WHEN r.Cancelled_By_UserID IN (
+                SELECT UserID FROM Instructors
+                UNION
+                SELECT UserID FROM FacilityManagers
+            ) THEN 'staff'
+            ELSE 'user'
+        END AS Cancelled_By_Role
+    FROM Reservations r
+    JOIN Classes c ON c.ClassID = r.ClassID
+    LEFT JOIN Users u_user ON u_user.UserID = r.UserID
+    LEFT JOIN Users u_cancel ON u_cancel.UserID = r.Cancelled_By_UserID
+    WHERE r.Status = 'deactivated'
+";
+$cancelLogSql = $cancelLogBaseSql . " ORDER BY r.Cancelled_At DESC LIMIT 50";
+$cancelLogResult = $conn->query($cancelLogSql);
+if ($cancelLogResult) {
+    while ($row = $cancelLogResult->fetch_assoc()) {
+        $recentCancellations[] = $row;
+    }
+}
+
+// CSV export for audit/reporting demos.
+if (isset($_GET['export']) && $_GET['export'] === 'cancellations_csv') {
+    $exportSql = $cancelLogBaseSql . " ORDER BY r.Cancelled_At DESC LIMIT 5000";
+    $exportResult = $conn->query($exportSql);
+
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="cancellations_log.csv"');
+
+    $out = fopen('php://output', 'w');
+    fputcsv($out, ['Cancelled_At', 'ClassID', 'Class_Title', 'Class_Date', 'Class_Start_Time', 'Reserved_UserID', 'Reserved_User', 'Cancelled_By', 'Cancelled_By_Role', 'Cancel_Reason']);
+
+    if ($exportResult) {
+        while ($row = $exportResult->fetch_assoc()) {
+            fputcsv($out, [
+                $row['Cancelled_At'],
+                $row['ClassID'],
+                $row['Class_Title'],
+                $row['Class_Date'],
+                $row['Class_Start_Time'],
+                $row['UserID'],
+                $row['Reserved_User'],
+                $row['Cancelled_By_Name'],
+                $row['Cancelled_By_Role'],
+                $row['Cancel_Reason']
+            ]);
+        }
+    }
+
+    fclose($out);
+    $conn->close();
+    exit;
 }
 ?>
 
@@ -201,6 +300,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['execute_override'])) 
             <button class="tab-btn" onclick="openTab(event, 'reservations')">All Reservations</button>
             <button class="tab-btn" onclick="openTab(event, 'users')">User Management</button>
             <button class="tab-btn" onclick="openTab(event, 'overrides')">System Overrides</button>
+            <button class="tab-btn" onclick="openTab(event, 'cancel_log')">Cancellations Log</button>
         </nav>
 
         <section id="analytics" class="tab-content active">
@@ -270,6 +370,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['execute_override'])) 
                         </form>
                     </div>
                 <?php endforeach; ?>
+            </div>
+        </section>
+
+        <section id="cancel_log" class="tab-content">
+            <div class="glass-panel">
+                <h3>Recent Reservation Cancellations</h3>
+                <p style="color: rgba(255,255,255,0.65); font-size: 0.9rem; margin-bottom: 14px;">
+                    Tracks who canceled, cancellation role, reason, and timestamp. This view reads retained reservation records.
+                </p>
+                <div style="margin-bottom: 12px;">
+                    <a href="admin_unified_portal.php?export=cancellations_csv" class="login-btn" style="text-decoration:none; display:inline-block;">
+                        Export CSV
+                    </a>
+                </div>
+
+                <div style="overflow-x:auto;">
+                    <table style="width:100%; border-collapse: collapse; font-size: 0.9rem;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.2); text-align:left;">
+                                <th style="padding: 10px 8px;">Cancelled At</th>
+                                <th style="padding: 10px 8px;">Class</th>
+                                <th style="padding: 10px 8px;">Reserved User</th>
+                                <th style="padding: 10px 8px;">Cancelled By</th>
+                                <th style="padding: 10px 8px;">Role</th>
+                                <th style="padding: 10px 8px;">Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (empty($recentCancellations)): ?>
+                                <tr>
+                                    <td colspan="6" style="padding: 12px 8px; color: rgba(255,255,255,0.7);">No cancellations recorded yet.</td>
+                                </tr>
+                            <?php else: ?>
+                                <?php foreach ($recentCancellations as $row): ?>
+                                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                        <td style="padding: 10px 8px;"><?php echo htmlspecialchars((string)$row['Cancelled_At']); ?></td>
+                                        <td style="padding: 10px 8px;">
+                                            #<?php echo (int)$row['ClassID']; ?>
+                                            <?php echo htmlspecialchars((string)$row['Class_Title']); ?>
+                                            <div style="color: rgba(255,255,255,0.6); font-size: 0.8rem;">
+                                                <?php echo htmlspecialchars((string)$row['Class_Date']); ?> <?php echo htmlspecialchars((string)$row['Class_Start_Time']); ?>
+                                            </div>
+                                        </td>
+                                        <td style="padding: 10px 8px;">
+                                            #<?php echo (int)$row['UserID']; ?> <?php echo htmlspecialchars((string)$row['Reserved_User']); ?>
+                                        </td>
+                                        <td style="padding: 10px 8px;"><?php echo htmlspecialchars((string)$row['Cancelled_By_Name']); ?></td>
+                                        <td style="padding: 10px 8px; text-transform: uppercase; letter-spacing: 0.06em;"><?php echo htmlspecialchars((string)$row['Cancelled_By_Role']); ?></td>
+                                        <td style="padding: 10px 8px;"><?php echo htmlspecialchars((string)($row['Cancel_Reason'] ?? '')); ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </section>
     </main>
