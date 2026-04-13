@@ -176,6 +176,41 @@ if (isset($_SESSION['alert'])) {
             </div>
         </div>
     </div>
+    <!-- Sprint 5 -->
+    <div id="cancelModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header" style="border-bottom: 1px solid #ef4444;">
+            <h2><i class="fas fa-exclamation-triangle"></i> Cancel Reservation</h2>
+            <span class="close-cancel">&times;</span>
+        </div>
+        <div class="modal-body">
+            <form id="cancelForm" action="manage_class.php" method="POST">
+                <input type="hidden" name="action" value="drop">
+                <input type="hidden" id="cancelClassId" name="classID">
+                
+                <p style="margin-bottom: 15px; color: #4b5563;">
+                    Are you sure you want to cancel? You can leave a message for the instructor below (optional).
+                </p>
+                
+                <div class="form-group">
+                    <label for="cancel_reason">Message to Instructor (Optional)</label>
+                    <textarea id="cancel_reason" name="cancel_reason" rows="3" 
+                        placeholder="e.g., Change of plans, feeling unwell..." 
+                        style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ddd;"></textarea>
+                </div>
+                
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="submit" class="btn btn-danger" style="background: #ef4444; flex: 1;">
+                        Confirm Cancellation
+                    </button>
+                    <button type="button" id="closeCancelModalBtn" class="btn btn-secondary" style="flex: 1;">
+                        Keep Reservation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 </body>
 
