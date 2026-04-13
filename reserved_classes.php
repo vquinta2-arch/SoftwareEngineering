@@ -24,7 +24,7 @@ if ($conn->connect_error) {
     exit;
 }
 
-// Use authenticated user from session.
+// Use authenticated user from session
 $current_user_id = isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : 0;
 if ($current_user_id === 0) {
      echo json_encode(['error' => 'Not logged in']);
@@ -48,8 +48,6 @@ $sql_reserved = "
     INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
     WHERE r.UserID = ? 
     AND r.Status = 'active'
-    AND c.Status = 'active'
-    AND f.Status = 'active'
     AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
     ORDER BY c.Class_Date, c.Class_Start_Time
 ";
@@ -72,13 +70,14 @@ $sql_available = "
     SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
     FROM Classes c
     INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
-    WHERE c.Status = 'active'
-    AND f.Status = 'active'
-    AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+    WHERE TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
     AND NOT EXISTS (
-    SELECT 1 
-    FROM Reservations r
-    WHERE r.ClassID = c.ClassID AND r.UserID = ? AND r.Status = 'active')
+        SELECT 1 
+        FROM Reservations r
+        WHERE r.ClassID = c.ClassID 
+        AND r.UserID = ? 
+        AND r.Status = 'active'
+    )
     ORDER BY c.Class_Date, c.Class_Start_Time
 ";
 
