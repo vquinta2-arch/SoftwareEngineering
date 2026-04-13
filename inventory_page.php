@@ -31,6 +31,7 @@ if (isset($_SESSION['alert'])) {
 </head>
 
 <body>
+    <?php include 'nav_header.php'; ?>
     <?php if ($alert): ?>
       <div id="alertBox" class="custom-alert <?= htmlspecialchars($alert['type']) ?>">
           <span><?= htmlspecialchars($alert['message']) ?></span>

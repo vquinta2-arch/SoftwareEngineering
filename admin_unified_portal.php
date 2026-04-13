@@ -46,16 +46,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['execute_override'])) 
         $sql = "UPDATE {$target['table']} SET Status = 'deactivated', Cancel_Reason = ?, Cancelled_By_UserID = ?, Cancelled_At = NOW() WHERE $whereClause LIMIT 1";
         $stmt = $conn->prepare($sql);
         $stmt->bind_param("si" . $types, $reason, $adminUserId, ...$values);
-        
+
         if ($stmt->execute() && $conn->affected_rows > 0) {
             $statusType = 'success'; $statusMessage = "Override successful.";
 
             // --- START N8N NOTIFICATION LOGIC ---
             $classID = (int)($_POST['ClassID'] ?? 0);
-            
+
             // JOINed FacilityRooms to fix the 'Room_Name' column error
             $classStmt = $conn->prepare("
-                SELECT c.Title, c.Class_Date, c.Class_Start_Time, f.Facility_Name, fr.Room_Name, 
+                SELECT c.Title, c.Class_Date, c.Class_Start_Time, f.Facility_Name, fr.Room_Name,
                        u_inst.Email AS InstEmail, u_inst.First_Name AS InstFName, u_inst.Last_Name AS InstLName
                 FROM Classes c
                 JOIN Facilities f ON f.FacilityID = c.FacilityID
@@ -83,8 +83,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['execute_override'])) 
                 if ($targetKey === 'classes') {
                     if ($classData['InstEmail']) {
                         $webhookData['recipients'][] = [
-                            "email" => $classData['InstEmail'], 
-                            "first_name" => $classData['InstFName'], 
+                            "email" => $classData['InstEmail'],
+                            "first_name" => $classData['InstFName'],
                             "last_name" => $classData['InstLName'],
                             "role" => "instructor"
                         ];
@@ -95,8 +95,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['execute_override'])) 
                     $users = $uStmt->get_result()->fetch_all(MYSQLI_ASSOC);
                     foreach ($users as $u) {
                         $webhookData['recipients'][] = [
-                            "email" => $u['Email'], 
-                            "first_name" => $u['First_Name'], 
+                            "email" => $u['Email'],
+                            "first_name" => $u['First_Name'],
                             "last_name" => $u['Last_Name'],
                             "role" => "student"
                         ];
@@ -109,8 +109,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['execute_override'])) 
                     $u = $uStmt->get_result()->fetch_assoc();
                     if ($u) {
                         $webhookData['recipients'][] = [
-                            "email" => $u['Email'], 
-                            "first_name" => $u['First_Name'], 
+                            "email" => $u['Email'],
+                            "first_name" => $u['First_Name'],
                             "last_name" => $u['Last_Name'],
                             "role" => "student"
                         ];
@@ -144,12 +144,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['execute_override'])) 
     <link rel="stylesheet" href="home_page_styles.css">
     <style>
         /* Updated for a larger, "Wide-Screen" window feel */
-        .portal-container { 
-            padding: 120px 20px; 
-            max-width: 95%; 
-            margin: 0 auto; 
-            position: relative; 
-            z-index: 1; 
+        .portal-container {
+            padding: 40px 20px;
+            max-width: 95%;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
         }
         .admin-nav { display: flex; gap: 15px; margin-bottom: 40px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; overflow-x: auto; }
         .tab-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 12px 24px; border-radius: 12px; cursor: pointer; transition: 0.3s; white-space: nowrap; }
@@ -157,20 +157,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['execute_override'])) 
         .tab-content { display: none; }
         .tab-content.active { display: block; animation: fadeIn 0.4s ease forwards; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        
+
         .glass-panel { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); padding: 25px; border-radius: 20px; margin-bottom: 20px; }
         .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
         .form-group { margin-bottom: 15px; }
         .form-group label { display: block; font-size: 0.75rem; color: rgba(255,255,255,0.6); margin-bottom: 5px; text-transform: uppercase; }
         input, textarea { width: 100%; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 10px; color: white; }
-        
+
         /* Significantly increased height to minimize double scrolling */
-        .iframe-container { 
-            width: 100%; 
-            height: 1200px; 
-            border: none; 
-            border-radius: 15px; 
-            background: white; 
+        .iframe-container {
+            width: 100%;
+            height: 1200px;
+            border: none;
+            border-radius: 15px;
+            background: white;
         }
         .status-msg.success { color: #4ade80; background: rgba(74, 222, 128, 0.1); border: 1px solid #4ade80; }
         .status-msg.error { color: #f87171; background: rgba(248, 113, 113, 0.1); border: 1px solid #f87171; }
@@ -181,10 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['execute_override'])) 
         <div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
     </div>
 
-    <header>
-        <div class="logo"><a href="home_page.php">FitAustin</a></div>
-        <nav><ul><li><a href="home_page.php">Logout</a></li></ul></nav>
-    </header>
+    <?php include 'nav_header.php'; ?>
 
     <main class="portal-container">
         <div class="hero-content" style="text-align: left; margin-bottom: 30px;">
@@ -213,7 +210,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['execute_override'])) 
                 <div class="glass-panel"><h3>Registered Users</h3><p class="gradient-text" style="font-size: 2rem;"><?php echo $metrics['users']; ?></p></div>
             </div>
             <div class="glass-panel">
-                <h3>System Snapshot</h3>
+                <h3>Full Analytics Dashboard</h3>
+                <p style="color: rgba(255,255,255,0.6); font-size: 0.9rem; margin: 8px 0 16px;">
+                    All-time and current-month metrics including top users, top staff, requested items, and cancellation breakdown.
+                </p>
+                <iframe src="admin_analytics.php" class="iframe-container" style="background: #041623;"></iframe>
+            </div>
+            <div class="glass-panel">
+                <h3>Quick Links</h3>
                 <div style="display: flex; gap: 10px; margin-top: 15px;">
                     <a href="inventory_page.php" class="login-btn" style="text-decoration:none; display:inline-block;">View Inventory</a>
                     <a href="create_class.php" class="login-btn" style="text-decoration:none; display:inline-block; background: var(--secondary-color);">Create New Class</a>

@@ -45,16 +45,7 @@ if (isset($_SESSION['alert'])) {
             min-height: 100vh;
         }
 
-        /* ── NAV ── */
-        nav {
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 18px 40px; border-bottom: 1px solid rgba(255,255,255,0.15);
-            background: #1a1a2e; position: sticky; top: 0; z-index: 100;
-        }
-        .brand { font-family: 'Syne', sans-serif; font-size: 1.4rem; color: #a78bfa; text-decoration: none; }
-        .nav-links a { color: rgba(255,255,255,0.65); text-decoration: none; margin-left: 24px; font-size: .9rem; transition: color .2s; }
-        .nav-links a:hover { color: #ffffff; }
-        .nav-links a.active { color: #a78bfa; font-weight: 600; }
+        /* ── NAV styles removed — using shared nav_header.php ── */
 
         /* ── HERO ── */
         .hero { padding: 48px 40px 32px; max-width: 1200px; margin: 0 auto; }
@@ -76,7 +67,7 @@ if (isset($_SESSION['alert'])) {
         .layout { max-width: 1200px; margin: 0 auto; padding: 0 40px 60px; display: grid; grid-template-columns: 340px 1fr; gap: 28px; align-items: start; }
 
         /* ── CALENDAR ── */
-        .calendar-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; position: sticky; top: 80px; box-shadow: 0 4px 24px rgba(60,40,140,0.12); }
+        .calendar-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; position: sticky; top: 72px; box-shadow: 0 4px 24px rgba(60,40,140,0.12); }
         .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
         .cal-header h2 { font-family: 'Syne', sans-serif; font-size: 1.1rem; color: var(--text); }
         .cal-nav {
@@ -220,16 +211,7 @@ if (isset($_SESSION['alert'])) {
 </div>
 <?php endif; ?>
 
-<!-- NAV -->
-<nav>
-    <a href="home_page.php" class="brand"><i class="fas fa-dumbbell"></i> FitAustin</a>
-    <div class="nav-links">
-        <a href="inventory_page.php">Manage Classes</a>
-        <a href="calendar_view.php" class="active">Book a Class</a>
-        <a href="profile_dual.php">Profile</a>
-        <a href="logout.php">Sign Out</a>
-    </div>
-</nav>
+<?php include 'nav_header.php'; ?>
 
 <!-- HERO -->
 <div class="hero">

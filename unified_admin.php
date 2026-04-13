@@ -281,18 +281,13 @@ $conn->close();
     </style>
 </head>
 <body>
-    <header>
-        <div class="brand">FitAustin Unified Admin</div>
-        <div class="header-links">
-            <a class="pill-link" href="profile_dual.php">Back to Dashboard</a>
-            <a class="pill-link" href="admin_delete_assets.php">Delete Assets</a>
-        </div>
-    </header>
+    <?php include 'nav_header.php'; ?>
 
     <main>
         <!-- Tab containers implement the unified admin route while preserving existing page behavior. -->
         <div class="tabs">
             <button class="tab-btn active" data-tab="overview">Overview</button>
+            <button class="tab-btn" data-tab="analytics">Analytics</button>
             <button class="tab-btn" data-tab="reservations">Reservations</button>
             <button class="tab-btn" data-tab="users">Users</button>
             <button class="tab-btn" data-tab="delete">Delete Assets</button>
@@ -314,6 +309,15 @@ $conn->close();
                 <a class="action-link" href="view_all_reservations.php">View All Reservations</a>
                 <a class="action-link" href="view_all_users.php">View All Users</a>
                 <a class="action-link delete" href="admin_delete_assets.php">Delete Assets (Separate Page)</a>
+            </div>
+        </section>
+
+        <section id="tab-analytics" class="panel">
+            <!-- Analytics dashboard embedded as a container; auth is enforced by admin_analytics.php itself. -->
+            <h2>Analytics Dashboard</h2>
+            <p class="muted">Key metrics for all-time and current-month activity.</p>
+            <div class="iframe-wrap">
+                <iframe src="admin_analytics.php" title="Admin Analytics" style="min-height:900px;"></iframe>
             </div>
         </section>
 

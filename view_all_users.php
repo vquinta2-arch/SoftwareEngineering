@@ -83,12 +83,8 @@ $conn->close();
 <body>
     <div class="gradient-bg"></div>
 
-    <header>
-        <a href="home_page.php" class="logo">FitAustin</a>
-        <nav>
-            <button class="back-btn" onclick="window.location.href='profile_dual.php'">← Back </button>
-        </nav>
-    </header>
+    <?php include 'nav_header.php'; ?>
+    <style>body { padding-top: 0 !important; }</style>
 
     <div class="container">
         <h1>All Current Users</h1>

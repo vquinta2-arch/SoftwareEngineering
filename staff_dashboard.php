@@ -233,6 +233,7 @@ $conn->close();
     <link rel="stylesheet" href="staff_dashboard.css?v=<?php echo file_exists(__DIR__ . '/staff_dashboard.css') ? filemtime(__DIR__ . '/staff_dashboard.css') : time(); ?>">
 </head>
 <body>
+    <?php include 'nav_header.php'; ?>
     <!-- Status Banner - Shows success/error messages -->
     <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
     
