@@ -206,14 +206,20 @@ $conn->close();
                 <p class="profession"><i class="fas fa-briefcase"></i> <?php echo htmlspecialchars($profession); ?></p>
 
                 <div class="profile-actions">
-                    <a href="profile_dual.php" class="btn btn-primary"><i class="fas fa-user"></i> My Profile</a>
-                    <a href="inventory_page.php" class="btn btn-primary"><i class="fas fa-dumbbell"></i> Browse Classes</a>
-                    <a href="view_all_reservations.php" class="btn btn-primary"><i class="fas fa-list"></i> All Reservations</a>
-                    <a href="view_all_users.php" class="btn btn-primary"><i class="fas fa-users"></i> View Users</a>
-                    <a href="create_class.php" class="btn btn-primary"><i class="fas fa-plus-circle"></i> Create Class</a>
-                    
-                    <a href="instructor_cancel.php" class="btn btn-secondary" style="background: #f87171; border-color: #ef4444; color: white;">
-                        <i class="fas fa-times-circle"></i> Cancel Class
+                    <a href="profile_dual.php" class="btn btn-primary">
+                        <i class="fas fa-user"></i> My Profile
+                    </a>
+                    <a href="inventory_page.php" class="btn btn-primary">
+                        <i class="fas fa-dumbbell"></i> Browse Classes
+                    </a>
+                    <!-- <a href="view_all_reservations.php" class="btn btn-primary">
+                        <i class="fas fa-list"></i> All Reservations -->
+                    </a>
+                    <!-- <a href="view_all_users.php" class="btn btn-primary">
+                        <i class="fas fa-users"></i> View Users -->
+                    </a>
+                    <a href="create_class.php" class="btn btn-primary">
+                        <i class="fas fa-plus-circle"></i> Create Class
                     </a>
 
                     <form method="POST" action="logout.php" style="display:inline;margin-left:8px;">
