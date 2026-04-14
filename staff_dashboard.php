@@ -259,11 +259,11 @@ $conn->close();
                     <a href="inventory_page.php" class="btn btn-primary">
                         <i class="fas fa-dumbbell"></i> Browse Classes
                     </a>
-                    <a href="view_all_reservations.php" class="btn btn-primary">
-                        <i class="fas fa-list"></i> All Reservations
+                    <!-- <a href="view_all_reservations.php" class="btn btn-primary">
+                        <i class="fas fa-list"></i> All Reservations -->
                     </a>
-                    <a href="view_all_users.php" class="btn btn-primary">
-                        <i class="fas fa-users"></i> View Users
+                    <!-- <a href="view_all_users.php" class="btn btn-primary">
+                        <i class="fas fa-users"></i> View Users -->
                     </a>
                     <a href="create_class.php" class="btn btn-primary">
                         <i class="fas fa-plus-circle"></i> Create Class
