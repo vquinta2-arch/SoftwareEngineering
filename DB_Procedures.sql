@@ -8,7 +8,9 @@ DROP PROCEDURE IF EXISTS ArchiveOldReservations;
 
 DELIMITER $$
 
--- PROCEDURE: RegisterForClass
+-- PROCEDURE: RegisterForClass (Updated for Soft-Delete Re-booking)
+DROP PROCEDURE IF EXISTS RegisterForClass $$
+
 CREATE PROCEDURE RegisterForClass (
     IN p_UserID INT,
     IN p_ClassID INT
@@ -22,21 +24,17 @@ BEGIN
     DECLARE v_conflict_count INT;
     DECLARE v_user_status ENUM('active', 'deactivated');
     DECLARE v_class_status ENUM('active', 'deactivated');
+    DECLARE v_existing_res_status ENUM('active', 'deactivated');
     
     START TRANSACTION;
 
-    -- Validate inputs
-    IF p_UserID IS NULL THEN
+    -- 1. Validate inputs
+    IF p_UserID IS NULL OR p_ClassID IS NULL THEN
         ROLLBACK;
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ User cannot be empty!";
-    END IF;
-    
-    IF p_ClassID IS NULL THEN
-        ROLLBACK;
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Class cannot be empty!";
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ User and Class ID are required!";
     END IF;
 
-    -- Check user existence and status
+    -- 2. Check user status
     SELECT Status INTO v_user_status FROM Users WHERE UserID = p_UserID;
     IF v_user_status IS NULL THEN
         ROLLBACK;
@@ -48,7 +46,7 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ User account is deactivated.";
     END IF;
 
-    -- Check class existence and status
+    -- 3. Check class existence and status
     SELECT Status, Capacity, Class_Date, Class_Start_Time, Class_End_Time
     INTO v_class_status, v_capacity, v_class_date, v_start_time, v_end_time
     FROM Classes
@@ -63,17 +61,19 @@ BEGIN
         ROLLBACK;
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ This class has been cancelled or deactivated.";
     END IF;
-    
-    -- Already registered check
-    IF EXISTS (
-        SELECT 1 FROM Reservations
-        WHERE ClassID = p_ClassID AND UserID = p_UserID
-    ) THEN
+
+    -- 4. Check for existing registration record
+    SELECT Status INTO v_existing_res_status 
+    FROM Reservations 
+    WHERE ClassID = p_ClassID AND UserID = p_UserID;
+
+    -- Only block if the current reservation is already ACTIVE
+    IF v_existing_res_status = 'active' THEN
         ROLLBACK;
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Already registered for this class.";
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Already registered and active for this class.";
     END IF;
 
-    -- Prevent instructor from registering for their own class
+    -- 5. Prevent instructor from registering for their own class
     IF EXISTS (
         SELECT 1 FROM Classes c
         JOIN Instructors i ON c.InstructID = i.InstructID
@@ -83,33 +83,27 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Instructors cannot register for their own classes.";
     END IF;
 
-    -- Get class details
-    SELECT Capacity, Class_Date, Class_Start_Time, Class_End_Time
-    INTO v_capacity, v_class_date, v_start_time, v_end_time
-    FROM Classes
-    WHERE ClassID = p_ClassID
-    LIMIT 1;
-
-    -- Date check (Past date/time)
+    -- 6. Date check (Past date/time)
     IF v_class_date < CURDATE() OR (v_class_date = CURDATE() AND v_start_time < CURTIME()) THEN
         ROLLBACK;
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Cannot register for past classes.";
     END IF;
 
-    -- Capacity check
+    -- 7. Capacity check (Only count ACTIVE students)
     SELECT COUNT(*) INTO v_current_enrollment
-    FROM Reservations WHERE ClassID = p_ClassID;
+    FROM Reservations WHERE ClassID = p_ClassID AND Status = 'active';
 
     IF v_current_enrollment >= v_capacity THEN
         ROLLBACK;
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Class is at full capacity.";
     END IF;
 
-    -- Time conflict check
+    -- 8. Time conflict check (Only against other ACTIVE classes)
     SELECT COUNT(*) INTO v_conflict_count
     FROM Reservations r
     JOIN Classes c ON r.ClassID = c.ClassID
     WHERE r.UserID = p_UserID
+      AND r.Status = 'active'
       AND c.Class_Date = v_class_date
       AND v_start_time < c.Class_End_Time
       AND v_end_time > c.Class_Start_Time
@@ -117,12 +111,23 @@ BEGIN
 
     IF v_conflict_count > 0 THEN
         ROLLBACK;
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Class has a time conflict with another active reservation.";
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = "❌ Time conflict with another active reservation.";
     END IF;
 
-    -- Insert reservation
-    INSERT INTO Reservations (ClassID, UserID)
-    VALUES (p_ClassID, p_UserID);
+    -- 9. THE FIX: Reactivate or Insert
+    IF v_existing_res_status = 'deactivated' THEN
+        -- Clear cancellation audit data and set to active
+        UPDATE Reservations 
+        SET Status = 'active', 
+            Cancel_Reason = NULL, 
+            Cancelled_By_UserID = NULL, 
+            Cancelled_At = NULL
+        WHERE ClassID = p_ClassID AND UserID = p_UserID;
+    ELSE
+        -- Fresh registration
+        INSERT INTO Reservations (ClassID, UserID, Status)
+        VALUES (p_ClassID, p_UserID, 'active');
+    END IF;
     
     COMMIT;
     

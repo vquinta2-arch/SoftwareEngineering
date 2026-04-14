@@ -66,31 +66,7 @@ function loadReservations() {
                         <td>
                             <span style="font-size: 0.9em; opacity: 0.9;">${formattedEndTime}</span>
                         </td>
-                        <td>
-                            <button class="delete-btn" onclick="deleteRes(${res.ClassID}, ${res.UserID})">Delete</button>
-                        </td>
                     </tr>`;
             });
         });
-}
-
-function deleteRes(classId, userId) {
-    if (confirm(`Are you sure you want to cancel this reservation?`)) {
-        const formData = new FormData();
-        formData.append('class_id', classId);
-        formData.append('user_id', userId);
-
-        fetch('view_all_reservations.php', {
-            method: 'POST',
-            body: formData
-        })
-        .then(response => {
-            if (response.ok) {
-                loadReservations();
-            } else {
-                alert("Error deleting reservation.");
-            }
-        })
-        .catch(error => console.error('Error:', error));
-    }
 }

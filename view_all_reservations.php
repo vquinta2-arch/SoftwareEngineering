@@ -25,26 +25,21 @@ if ($conn->connect_error) {
     die("❌ DB Connection failed: " . $conn->connect_error);
 }
 
-// Handle DELETE
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['class_id']) && isset($_POST['user_id'])) {
-    // In your schema, the PK is a composite of ClassID and UserID
-    $stmt = $conn->prepare("DELETE FROM Reservations WHERE ClassID = ? AND UserID = ?");
-    $stmt->bind_param("ii", $_POST['class_id'], $_POST['user_id']);
-    $stmt->execute();
-    $stmt->close();
-    exit;
-}
-
 // Handle FETCH
 if (isset($_GET['action']) && $_GET['action'] === 'fetch') {
     
-    // Combine Date and Time into a single DATETIME for a precise comparison against NOW()
+        // Combine Date and Time into a single DATETIME for a precise comparison against NOW().
+        // Only active reservations are shown here; cancellations are retained for analytics/audit.
     $query = "SELECT r.ClassID, r.UserID, c.Title, f.Facility_Name, u.Email, c.Class_Date, c.Class_Start_Time, c.Class_End_Time
           FROM Reservations r
           INNER JOIN Classes c ON r.ClassID = c.ClassID
           INNER JOIN Users u ON r.UserID = u.UserID
           INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
-          WHERE TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+            WHERE r.Status = 'active'
+            AND c.Status = 'active'
+            AND u.Status = 'active'
+            AND f.Status = 'active'
+          AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
           ORDER BY c.Class_Date ASC, c.Class_Start_Time ASC";
 
     $result = $conn->query($query);
@@ -76,12 +71,8 @@ $conn->close();
 <body>
     <div class="gradient-bg"></div>
 
-    <header>
-        <a href="home_page.php" class="logo">FitAustin</a>
-        <nav>
-            <button class="back-btn" onclick="window.location.href='profile_dual.php'">← Back </button>
-        </nav>
-    </header>
+    <?php include 'nav_header.php'; ?>
+    <style>body { padding-top: 0 !important; }</style>
 
     <div class="container">
         <h1>Current & Future Reservations</h1>
@@ -98,7 +89,6 @@ $conn->close();
                         <th>User Email</th>
                         <th>Start Time</th>
                         <th>End Time</th>
-                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody id="reservationTableBody">
@@ -106,8 +96,7 @@ $conn->close();
             </table>
         </div>
     </div>
-
+    
     <script src="view_all_reservations.js"></script>
 </body>
 </html>
-
