@@ -69,7 +69,7 @@ if (!$email || !$password) {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Login | FusionFitness</title>
+  <title>Login | FitAustin</title>
   <link rel="stylesheet" href="login.css">
 </head>
 <body>
