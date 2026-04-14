@@ -1,4 +1,22 @@
+/**
+ * INVENTORY PAGE LOGIC
+ * - Handles class loading, searching, and reservation management.
+ * - Manages both Reschedule (Edit) and Cancellation (Optional Reason) modals.
+ */
+
+/**
+ * Creates the HTML markup for a class item.
+ * @param {Object} item - The class data object.
+ * @param {boolean} isReserved - Whether the user is already registered.
+ */
 function createClassItemMarkup(item, isReserved = false) {
+    // FIX: Ensure we catch the ID regardless of property casing from the DB
+    const safeClassId = item.ClassID || item.classid || item.id || item.class_id;
+
+    if (!safeClassId) {
+        console.error("Warning: Class item missing ID property", item);
+    }
+
     const dateObj = new Date(`${item.Class_Date}T${item.Class_Start_Time}`);
     const dateStr = dateObj.toLocaleDateString('en-US', {
         month: 'short',
@@ -18,24 +36,34 @@ function createClassItemMarkup(item, isReserved = false) {
         });
     }
 
-    // Include facility name and end time if available
     let facilityStr = item.Facility_Name ? `<p><i class="fas fa-building"></i> ${item.Facility_Name}</p>` : '';
     let endTimeDisplay = endTimeStr ? `<p><i class="fas fa-clock"></i> Ends: ${endTimeStr}</p>` : '';
 
-    let actionBtn = isReserved ? `
-        <div class="action-buttons" style="margin-top: 0;">
-            <button type="button" class="btn btn-edit btn-small" 
-                onclick="event.stopPropagation(); openEditModal(${item.ClassID}, '${item.Title.replace(/'/g, "\\'")}')">
-                <i class="fas fa-edit"></i> Edit
-            </button>
-            <form action="manage_class.php" method="POST" style="margin:0;">
-                <input type="hidden" name="action" value="drop">
-                <input type="hidden" name="classId" value="${item.ClassID}">
-                <button type="submit" class="btn btn-danger btn-small">
+    // Action buttons logic
+    let actionBtn = '';
+    if (isReserved) {
+        // Buttons for classes the user is ALREADY in
+        actionBtn = `
+            <div class="action-buttons" style="margin-top: 0;">
+                <button type="button" class="btn btn-edit btn-small" 
+                    onclick="event.stopPropagation(); openEditModal(${safeClassId}, '${item.Title.replace(/'/g, "\\'")}')">
+                    <i class="fas fa-edit"></i> Edit
+                </button>
+                <button type="button" class="btn btn-danger btn-small" 
+                    onclick="event.stopPropagation(); openCancelReasonModal(${safeClassId})">
                     <i class="fas fa-trash"></i> Cancel
                 </button>
-            </form>
-        </div>` : '';
+            </div>`;
+    } else {
+        // FIXED: Button for AVAILABLE classes now uses safeClassId for all roles
+        actionBtn = `
+            <div class="action-buttons" style="margin-top: 0;">
+                <button type="button" class="btn btn-primary btn-small" 
+                    onclick="event.stopPropagation(); registerForClass(${safeClassId}, '${item.Title.replace(/'/g, "\\'")}', '${item.Class_Date}')">
+                    <i class="fas fa-plus"></i> Register
+                </button>
+            </div>`;
+    }
 
     return `
         <div class="class-item">
@@ -49,6 +77,53 @@ function createClassItemMarkup(item, isReserved = false) {
                 </div>
             </div>
         </div>`;
+}
+
+/**
+ * Sends a registration request to the server.
+ */
+async function registerForClass(classId, className, classDate) {
+    if (!classId) {
+        alert("Error: Could not identify the Class ID. Check console for details.");
+        console.error("Registration aborted: classId is null or undefined.");
+        return;
+    }
+
+    try {
+        const formData = new FormData();
+        formData.append('action', 'add');
+        formData.append('classId', classId);
+        formData.append('className', className); 
+        formData.append('classDate', classDate); 
+
+        const response = await fetch('manage_class.php', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        });
+
+        // Debugging: handle potential non-JSON errors
+        const text = await response.text();
+        let result;
+        try {
+            result = JSON.parse(text);
+        } catch (e) {
+            console.error("Server returned non-JSON response:", text);
+            alert("A server error occurred. Please try again later.");
+            return;
+        }
+
+        if (result.success) {
+            window.location.href = 'inventory_page.php?status=added';
+        } else {
+            alert(result.message || 'Registration failed.');
+        }
+    } catch (err) {
+        console.error('Error:', err);
+        alert('An error occurred while trying to register.');
+    }
 }
 
 function filterVisibleClasses(searchTerm) {
@@ -114,6 +189,10 @@ async function loadReservations() {
     try {
         const response = await fetch('reserved_classes.php');
         const data = await response.json();
+        
+        // Log the data to console so you can inspect the property names (ClassID vs classid)
+        console.log("Class Data Loaded:", data);
+
         const reserved = Array.isArray(data?.reserved) ? data.reserved : [];
         const available = Array.isArray(data?.available) ? data.available : [];
 
@@ -129,7 +208,7 @@ async function loadReservations() {
     }
 }
 
-// MODAL LOGIC
+// --- MODAL LOGIC: EDIT/SWAP ---
 let isModalOpening = false;
 
 function openEditModal(oldClassId, classTitle) {
@@ -142,11 +221,7 @@ function openEditModal(oldClassId, classTitle) {
     document.getElementById('similarClassesList').innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Searching...</div>';
     
     modal.style.display = 'block';
-
-    // Automatic search
     findSimilarClasses();
-    
-    // Reset the flag after a short delay to allow the modal to stabilize
     setTimeout(() => { isModalOpening = false; }, 500);
 }
 
@@ -176,6 +251,9 @@ async function findSimilarClasses() {
                 hour: '2-digit', minute: '2-digit'
             });
 
+            // Use the same safe ID logic in the modal
+            const simClassId = item.ClassID || item.classid || item.id || item.class_id;
+
             return `
                 <div class="similar-class-item">
                     <div class="similar-class-info">
@@ -184,9 +262,9 @@ async function findSimilarClasses() {
                         <p><i class="fas fa-building"></i> ${item.Facility_Name} - ${item.Room_Name}</p>
                     </div>
                     <button type="button" class="btn btn-success btn-small" 
-                        onclick="swapReservation(${oldClassId}, ${item.ClassID})">
+                        onclick="swapReservation(${oldClassId}, ${simClassId})">
                         <i class="fas fa-exchange-alt"></i> Switch
-                    </button>
+                   </button>
                 </div>`;
         }).join('');
     } catch (err) {
@@ -215,25 +293,41 @@ async function swapReservation(oldClassId, newClassId) {
     }
 }
 
+// --- MODAL LOGIC: CANCELLATION REASON ---
+function openCancelReasonModal(classId) {
+    const modal = document.getElementById('cancelReasonModal');
+    const classIdInput = document.getElementById('cancelTargetClassId');
+    const reasonTextarea = document.getElementById('cancel_reason');
+    
+    if (modal && classIdInput) {
+        classIdInput.value = classId;
+        if (reasonTextarea) reasonTextarea.value = ''; 
+        modal.style.display = 'block';
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     showStatusBanner();
     wireSearchInput();
     wireCategoryCards();
     loadReservations();
 
-    const modal = document.getElementById('editModal');
-    const closeBtn = document.querySelector('#editModal .close');
+    const editModal = document.getElementById('editModal');
+    const cancelModal = document.getElementById('cancelReasonModal');
+    
+    const closeEditX = document.querySelector('#editModal .close');
+    const closeCancelX = document.querySelector('.close-cancel');
+    const abortCancelBtn = document.getElementById('abortCancelBtn');
 
-    if (closeBtn) closeBtn.onclick = () => modal.style.display = 'none';
-
+    if (closeEditX) closeEditX.onclick = () => editModal.style.display = 'none';
+    if (closeCancelX) closeCancelX.onclick = () => cancelModal.style.display = 'none';
+    if (abortCancelBtn) abortCancelBtn.onclick = () => cancelModal.style.display = 'none';
+    
     window.onclick = (event) => {
-        // Only close if clicking the background overlay
-        if (event.target === modal) {
-            modal.style.display = 'none';
-        }
+        if (event.target === editModal) editModal.style.display = 'none';
+        if (event.target === cancelModal) cancelModal.style.display = 'none';
     };
 
-    // Alert handling
     const alertBox = document.getElementById("alertBox");
     const closeAlert = document.getElementById("closeAlertBtn");
     if (closeAlert) closeAlert.onclick = () => alertBox.style.display = "none";

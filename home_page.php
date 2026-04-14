@@ -1,3 +1,8 @@
+
+<?php
+session_start();
+$userID = isset($_SESSION['user_id']) ? $_SESSION['user_id'] : null;
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,18 +18,7 @@
         <div class="orb orb3"></div>
     </div>
     
-    <header>
-        <div class="logo">FitAustin</div>
-        <nav>
-            <ul>
-                <li><a href="#about">About</a></li>
-                <li><a href="inventory_page.php">Classes</a></li> <!-- Updated to link to classes page -->
-                <li><a href="#contact">Contact</a></li>
-                <li><button class="login-btn" onclick="window.location.href='profile_dual.php'">User Profile</button></li>
-                <li><button class="login-btn" onclick="window.location.href='login.php'">Login</button></li> <!-- Added link -->
-            </ul>
-        </nav>
-    </header>
+    <?php include 'nav_header.php'; ?>
 
     <main>
         <section class="hero">

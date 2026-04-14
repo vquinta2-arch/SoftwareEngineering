@@ -37,21 +37,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $description= $_POST['description'] ?? '';
 
     // Call the CreateNewClass stored procedure with validation and error handling
-    $stmt = $conn->prepare("CALL CreateNewClass(?, ?, ?, ?, ?, ?, ?, ?, ?)");
-    if ($stmt) {
-        $stmt->bind_param("iiissssss", $instruct, $facility, $room, $date, $start, $end, $capacity, $title, $description);
-        if ($stmt->execute()) {
-            // Get the result from the procedure
-            $result = $stmt->get_result();
-            if ($result && $row = $result->fetch_assoc()) {
-                $success = $row['Message'];
+    try {
+        $stmt = $conn->prepare("CALL CreateNewClass(?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        if ($stmt) {
+            $stmt->bind_param("iiissssss", $instruct, $facility, $room, $date, $start, $end, $capacity, $title, $description);
+            if ($stmt->execute()) {
+                // Get the result from the procedure
+                $result = $stmt->get_result();
+                if ($result && $row = $result->fetch_assoc()) {
+                    $success = $row['Message'];
+                }
+            } else {
+                $error = "Procedure failed: " . $stmt->error;
             }
+            $stmt->close();
         } else {
-            $error = "Procedure failed: " . $stmt->error;
+            $error = "Prepare failed: " . $conn->error;
         }
-        $stmt->close();
-    } else {
-        $error = "Prepare failed: " . $conn->error;
+    } catch (mysqli_sql_exception $e) {
+        // Catch the SIGNAL from the stored procedure
+        $error = $e->getMessage();
     }
 }
 
@@ -59,6 +64,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $instructors = [];
 $facilities  = [];
 $rooms       = [];
+$currentUserInstructorID = null;
+$currentUserFacilityID = null;
+$isFacilityManager = false;
+
+// Check if current user is an instructor and get their ID
+$userId = $_SESSION['user_id'];
+$res = $conn->query("SELECT InstructID FROM Instructors WHERE UserID = $userId");
+if ($res && $row = $res->fetch_assoc()) {
+    $currentUserInstructorID = $row['InstructID'];
+}
+
+// Check if current user is a facility manager and get their facility ID
+$res = $conn->query("SELECT FacilityID FROM FacilityManagers WHERE UserID = $userId");
+if ($res && $row = $res->fetch_assoc()) {
+    $currentUserFacilityID = $row['FacilityID'];
+    $isFacilityManager = true;
+}
 
 $res = $conn->query("SELECT InstructID, UserID FROM Instructors");
 if ($res) {
@@ -95,7 +117,7 @@ $conn->close();
 </head>
 <body>
   <div class="container">
-    <div class="logo"> <a href="home_page.html">FitAustin</a></div>
+    <div class="logo"> <a href="home_page.php">FitAustin</a></div>
     <h2>Create Class</h2>
 
     <?php if ($success): ?>
@@ -107,20 +129,28 @@ $conn->close();
 
     <form method="POST" action="create_class.php">
         <label for="instruct">Instructor</label>
-        <select id="instruct" name="instruct_id" required>
+        <select id="instruct" name="instruct_id" required <?php echo $currentUserInstructorID !== null ? 'disabled' : ''; ?>>
             <option value="">-- select --</option>
             <?php foreach ($instructors as $ins): ?>
-                <option value="<?php echo $ins['InstructID']; ?>"><?php echo '#'.$ins['InstructID'].' (user '.$ins['UserID'].')'; ?></option>
+                <option value="<?php echo $ins['InstructID']; ?>" <?php echo ($currentUserInstructorID !== null && $currentUserInstructorID == $ins['InstructID']) ? 'selected' : ''; ?>><?php echo '#'.$ins['InstructID'].' (user '.$ins['UserID'].')'; ?></option>
             <?php endforeach; ?>
         </select>
+        <?php if ($currentUserInstructorID !== null): ?>
+            <input type="hidden" name="instruct_id" value="<?php echo $currentUserInstructorID; ?>">
+            <p style="font-size: 0.9em; color: #666; margin-top: 5px;">Your instructor ID is locked in.</p>
+        <?php endif; ?>
 
         <label for="facility">Facility</label>
-        <select id="facility" name="facility_id" required>
+        <select id="facility" name="facility_id" <?php echo $isFacilityManager ? 'disabled' : 'required'; ?>>
             <option value="">-- select --</option>
             <?php foreach ($facilities as $f): ?>
-                <option value="<?php echo $f['FacilityID']; ?>"><?php echo htmlspecialchars($f['Facility_Name']); ?></option>
+                <option value="<?php echo $f['FacilityID']; ?>" <?php echo ($isFacilityManager && $currentUserFacilityID == $f['FacilityID']) ? 'selected' : ''; ?>><?php echo htmlspecialchars($f['Facility_Name']); ?></option>
             <?php endforeach; ?>
         </select>
+        <?php if ($isFacilityManager): ?>
+            <input type="hidden" name="facility_id" value="<?php echo $currentUserFacilityID; ?>">
+            <p style="font-size: 0.9em; color: #666; margin-top: 5px;">Your facility is locked in.</p>
+        <?php endif; ?>
 
         <label for="room">Room</label>
         <select id="room" name="room_id" required>
@@ -154,8 +184,7 @@ $conn->close();
     const roomSelect = document.getElementById('room');
     const roomsData = <?php echo json_encode($rooms); ?>;
 
-    facilitySelect.addEventListener('change', () => {
-        const fid = facilitySelect.value;
+    function populateRooms(fid) {
         roomSelect.innerHTML = '<option value="">-- select --</option>';
         roomsData.filter(r => r.FacilityID == fid).forEach(r => {
             const opt = document.createElement('option');
@@ -163,7 +192,19 @@ $conn->close();
             opt.textContent = r.Room_Name + ' (#' + r.FacilityRoomID + ')';
             roomSelect.appendChild(opt);
         });
+    }
+
+    facilitySelect.addEventListener('change', () => {
+        const fid = facilitySelect.value;
+        populateRooms(fid);
     });
+
+    // If facility manager, populate rooms on page load
+    <?php if ($isFacilityManager && $currentUserFacilityID !== null): ?>
+    document.addEventListener('DOMContentLoaded', () => {
+        populateRooms(<?php echo $currentUserFacilityID; ?>);
+    });
+    <?php endif; ?>
   </script>
 </body>
 </html>

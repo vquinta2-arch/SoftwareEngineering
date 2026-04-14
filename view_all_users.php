@@ -5,7 +5,7 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
 include 'auth.php';
-require_user_id(); // Only staff can access this page
+require_user_ids(); // require admin
 
 // Load database credentials from .env
 $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
@@ -78,17 +78,13 @@ $conn->close();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>View All Users - FitAustin</title>
-    <link rel="stylesheet" href="view_all_reservations.css">
+    <link rel="stylesheet" href="view_all_users.css">
 </head>
 <body>
     <div class="gradient-bg"></div>
 
-    <header>
-        <a href="home_page.html" class="logo">FitAustin</a>
-        <nav>
-            <button class="back-btn" onclick="window.location.href='profile_dual.php'">← Back </button>
-        </nav>
-    </header>
+    <?php include 'nav_header.php'; ?>
+    <style>body { padding-top: 0 !important; }</style>
 
     <div class="container">
         <h1>All Current Users</h1>

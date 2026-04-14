@@ -86,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body>
 
   <div class="container">
-    <div class="logo"> <a href="home_page.html">FitAustin</a></div>
+    <div class="logo"> <a href="home_page.php">FitAustin</a></div>
     <h2>Register</h2>
 
     <?php if (!empty($error_message)): ?>

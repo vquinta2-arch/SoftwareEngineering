@@ -36,11 +36,18 @@ try {
     if ($stmt->execute()) {
         $stmt->close();
         
-        // 2. If successful, remove the old class
-        $deleteStmt = $conn->prepare("DELETE FROM Reservations WHERE UserID = ? AND ClassID = ?");
-        $deleteStmt->bind_param("ii", $userId, $oldClassId);
-        $deleteStmt->execute();
-        $deleteStmt->close();
+        // 2. If successful, soft-cancel the old class reservation for auditability.
+        $cancelStmt = $conn->prepare(
+            "UPDATE Reservations
+             SET Status = 'deactivated',
+                 Cancel_Reason = 'Reservation swapped by user',
+                 Cancelled_By_UserID = ?,
+                 Cancelled_At = NOW()
+             WHERE UserID = ? AND ClassID = ? AND Status = 'active'"
+        );
+        $cancelStmt->bind_param("iii", $userId, $userId, $oldClassId);
+        $cancelStmt->execute();
+        $cancelStmt->close();
         
         echo json_encode(['success' => true, 'message' => '✅ Reservation swapped successfully!']);
     } else {
