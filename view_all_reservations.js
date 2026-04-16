@@ -18,6 +18,7 @@ function loadReservations() {
             const tbody = document.getElementById('reservationTableBody');
             
             if (!data || data.length === 0) {
+                // Colspan adjusted to 7 to match the new column count
                 tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px;">No upcoming reservations found.</td></tr>';
                 return;
             }
@@ -57,7 +58,10 @@ function loadReservations() {
                     <tr>
                         <td style="font-family: monospace; color: #a78bfa;">#${res.ClassID}-${res.UserID}</td>
                         <td><strong>${res.Title}</strong></td>
-                        <td>${res.Facility_Name}</td>
+                        <td>
+                            <span style="color: #60a5fa; font-weight: bold;">#${res.FacilityID}</span> 
+                            ${res.Facility_Name}
+                        </td>
                         <td>${res.Email}</td>
                         <td>
                             ${formattedDate}<br>
@@ -65,6 +69,21 @@ function loadReservations() {
                         </td>
                         <td>
                             <span style="font-size: 0.9em; opacity: 0.9;">${formattedEndTime}</span>
+                        </td>
+                        <td>
+                            <span style="
+                                padding: 4px 12px; 
+                                border-radius: 50px; 
+                                font-size: 11px; 
+                                font-weight: bold; 
+                                text-transform: uppercase;
+                                display: inline-block;
+                                background: ${res.Status === 'active' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'};
+                                color: ${res.Status === 'active' ? '#4ade80' : '#fca5a5'};
+                                border: 1px solid ${res.Status === 'active' ? 'rgba(34, 197, 94, 0.5)' : 'rgba(239, 68, 68, 0.5)'};
+                            ">
+                                ${res.Status}
+                            </span>
                         </td>
                     </tr>`;
             });
