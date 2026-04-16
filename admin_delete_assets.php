@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['deactivate_asset'])) 
     $assetType = $_POST['asset_type'] ?? '';
     $assetId = (int)($_POST['asset_id'] ?? 0);
 
-    // Soft deletion logic
+    // Soft deletion logic mapping
     $targets = [
         'user' => [
             'table' => 'Users',
@@ -31,6 +31,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['deactivate_asset'])) 
             'table' => 'Instructors',
             'id_col' => 'InstructID',
             'label' => 'Staff'
+        ],
+        'manager' => [ // Added Facility Manager target
+            'table' => 'FacilityManagers',
+            'id_col' => 'FacilityManagerID',
+            'label' => 'Facility Manager'
         ],
         'equipment' => [
             'table' => 'Equipment',
@@ -62,10 +67,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['deactivate_asset'])) 
 
 // Data retrieval for snapshots
 $users = $conn->query("SELECT UserID, First_Name, Last_Name, Email, Status FROM Users ORDER BY UserID DESC LIMIT 20");
+
 $staff = $conn->query("SELECT i.InstructID, i.UserID, i.Profession, i.Status, u.First_Name, u.Last_Name
                         FROM Instructors i
                         LEFT JOIN Users u ON u.UserID = i.UserID
                         ORDER BY i.InstructID DESC LIMIT 20");
+
+// Added Retrieval for Facility Managers
+$managers = $conn->query("SELECT fm.FacilityManagerID, fm.UserID, fm.FacilityID, fm.Status, u.First_Name, u.Last_Name
+                            FROM FacilityManagers fm
+                            LEFT JOIN Users u ON u.UserID = fm.UserID
+                            ORDER BY fm.FacilityManagerID DESC LIMIT 20");
+
 $equipment = $conn->query("SELECT EquipmentID, FacilityID, Equipment_Name, Amount, Status
                             FROM Equipment
                             ORDER BY EquipmentID DESC LIMIT 20");
@@ -98,7 +111,6 @@ $conn->close();
 
         .container { max-width: 1200px; margin: 0 auto; position: relative; z-index: 2; }
 
-        /* Glassmorphism Panel Styling */
         .glass-panel { 
             background: var(--glass); 
             backdrop-filter: blur(16px);
@@ -121,10 +133,8 @@ $conn->close();
         }
 
         h3 { font-size: 1.1rem; margin-top: 0; color: rgba(255,255,255,0.9); font-weight: 600; }
-
         .description { color: rgba(255,255,255,0.5); font-size: 0.95rem; margin-top: -10px; margin-bottom: 25px; }
 
-        /* Control Form Styling */
         .control-row { display: flex; gap: 12px; flex-wrap: wrap; }
 
         select, input, .action-btn { 
@@ -135,12 +145,6 @@ $conn->close();
             color: #fff; 
             font-size: 0.95rem;
             transition: all 0.2s ease;
-        }
-
-        select:focus, input:focus {
-            border-color: var(--accent-blue);
-            outline: none;
-            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1);
         }
 
         .action-btn { 
@@ -158,7 +162,6 @@ $conn->close();
             box-shadow: 0 5px 15px rgba(255,255,255,0.2);
         }
 
-        /* Modernized Table Display */
         .table-container { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; margin-top: 10px; }
         th { 
@@ -173,14 +176,13 @@ $conn->close();
         td { padding: 16px 12px; border-bottom: 1px solid rgba(255,255,255,0.03); font-size: 0.9rem; }
         tr:hover td { background: rgba(255,255,255,0.01); }
 
-        /* Status UI Components */
         .badge { font-family: 'JetBrains Mono', monospace; color: var(--accent-blue); font-weight: 600; font-size: 0.85rem; }
         .pill { padding: 4px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 500; background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.7); border: 1px solid var(--glass-border); }
+        
         .status-msg { padding: 16px; border-radius: 16px; margin-bottom: 24px; font-weight: 500; font-size: 0.95rem; }
         .status-msg.success { background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); color: #4ade80; }
         .status-msg.error { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171; }
 
-        /* Animated Background Orbs */
         .orb { position: fixed; width: 400px; height: 400px; border-radius: 50%; filter: blur(120px); opacity: 0.15; z-index: 1; pointer-events: none; }
         .orb-1 { background: var(--accent-blue); top: -100px; right: -100px; }
         .orb-2 { background: #818cf8; bottom: -100px; left: -100px; }
@@ -206,11 +208,30 @@ $conn->close();
                     <option value="">Category</option>
                     <option value="user">User Account</option>
                     <option value="staff">Staff/Instructor</option>
-                    <option value="equipment">Equipment Item</option>
+                    <option value="manager">Facility Manager</option> <option value="equipment">Equipment Item</option>
                 </select>
                 <input type="number" name="asset_id" placeholder="Entity ID" required min="1">
                 <button type="submit" name="deactivate_asset" class="action-btn">Deactivate Asset</button>
             </form>
+        </div>
+
+        <div class="glass-panel">
+            <h3>Facility Managers</h3> <div class="table-container">
+                <table>
+                    <thead><tr><th>FM-ID</th><th>UID</th><th>FAC-ID</th><th>Name</th><th>Status</th></tr></thead>
+                    <tbody>
+                    <?php if ($managers): while ($r = $managers->fetch_assoc()): ?>
+                        <tr>
+                            <td class="badge"><?php echo (int)$r['FacilityManagerID']; ?></td>
+                            <td class="badge">#<?php echo (int)$r['UserID']; ?></td>
+                            <td class="badge">#<?php echo (int)$r['FacilityID']; ?></td>
+                            <td style="font-weight:500;"><?php echo htmlspecialchars(trim(($r['First_Name'] ?? '') . ' ' . ($r['Last_Name'] ?? ''))); ?></td>
+                            <td><span class="pill"><?php echo htmlspecialchars($r['Status']); ?></span></td>
+                        </tr>
+                    <?php endwhile; endif; ?>
+                    </tbody>
+                </table>
+            </div>
         </div>
 
         <div class="glass-panel">
