@@ -296,7 +296,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'cancellations_csv') {
 
         <nav class="admin-nav">
             <button class="tab-btn active" onclick="openTab(event, 'analytics')">Dashboard & Analytics</button>
-            <button class="tab-btn" onclick="window.location.href='admin_delete_assets.php'">Manage Assets</button>
+            <button class="tab-btn" onclick="openTab(event, 'assets')">Manage Assets</button>
             <button class="tab-btn" onclick="openTab(event, 'classes')">All Classes</button>
             <button class="tab-btn" onclick="openTab(event, 'reservations')">All Reservations</button>
             <button class="tab-btn" onclick="openTab(event, 'users')">User Management</button>
@@ -323,6 +323,13 @@ if (isset($_GET['export']) && $_GET['export'] === 'cancellations_csv') {
                     <a href="inventory_page.php" class="login-btn" style="text-decoration:none; display:inline-block;">View Inventory</a>
                     <a href="create_class.php" class="login-btn" style="text-decoration:none; display:inline-block; background: var(--secondary-color);">Create New Class</a>
                 </div>
+            </div>
+        </section>
+
+        <section id="assets" class="tab-content">
+            <div class="glass-panel">
+                <h3>Manage Assets</h3>
+                <iframe src="admin_delete_assets.php" class="iframe-container"></iframe>
             </div>
         </section>
 
