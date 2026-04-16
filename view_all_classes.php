@@ -61,6 +61,7 @@ $result = $conn->query($sql);
                             </td>
                             <td><?php echo htmlspecialchars($row['Instructor_Name'] ?? 'Unassigned'); ?></td>
                             <td>
+                                <span style="color: #60a5fa; font-weight: bold;">#<?php echo $row['FacilityID']; ?></span> 
                                 <?php echo htmlspecialchars($row['Facility_Name']); ?>
                                 <div style="font-size: 12px; opacity: 0.6;"><?php echo htmlspecialchars($row['Room_Name']); ?></div>
                             </td>
