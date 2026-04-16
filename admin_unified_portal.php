@@ -366,10 +366,17 @@ if (isset($_GET['export']) && $_GET['export'] === 'cancellations_csv') {
                             <input type="hidden" name="target" value="<?php echo $key; ?>">
                             <?php foreach ($target['keys'] as $col => $label): ?>
                                 <div class="form-group">
+                                    <label><?php echo $label; ?></label>
+                                    <input type="text" name="fields[<?php echo $col; ?>]" required placeholder="New Value">
+                                </div>
+                            <?php endforeach; ?>
+                            <div class="form-group">
                                 <label>Justification</label>
                                 <textarea name="admin_reason" required placeholder="Describe why this action is necessary..."></textarea>
                             </div>
-                            <button type="submit" name="execute_override" class="btn btn-primary" style="width:100%; cursor:pointer; background: var(--primary-gradient); color: white; border: none; padding: 12px;">
+                            <button type="submit" name="execute_override" class="btn btn-primary" style="width:100%; cursor:pointer; background: var(--primary-gradient); color: white; border: none; padding: 12px; border-radius: 8px;">
+                                Execute Override
+                            </button>
                         </form>
                     </div>
                 <?php endforeach; ?>
