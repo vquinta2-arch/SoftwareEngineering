@@ -296,7 +296,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'cancellations_csv') {
 
         <nav class="admin-nav">
             <button class="tab-btn active" onclick="openTab(event, 'analytics')">Dashboard & Analytics</button>
-            <button class="tab-btn" onclick="openTab(event, 'assets')">Manage Assets</button>
+            <button class="tab-btn" onclick="window.location.href='admin_delete_assets.php'">Manage Assets</button>
             <button class="tab-btn" onclick="openTab(event, 'reservations')">All Reservations</button>
             <button class="tab-btn" onclick="openTab(event, 'users')">User Management</button>
             <button class="tab-btn" onclick="openTab(event, 'overrides')">System Overrides</button>
@@ -366,7 +366,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'cancellations_csv') {
                                 <label>Justification</label>
                                 <textarea name="admin_reason" required placeholder="Describe why this action is necessary..."></textarea>
                             </div>
-                            <button type="submit" name="execute_override" class="btn btn-primary" style="width:100%; cursor:pointer; background: var(--primary-gradient); color: white; border: none; padding: 12px; border-radius: 8px;">Apply Override</button>
+                            <button type="submit" name="execute_override" class="btn btn-primary" style="width:100%; cursor:pointer; background: var(--primary-gradient); color: white; border: none; padding: 12px; >
                         </form>
                     </div>
                 <?php endforeach; ?>
