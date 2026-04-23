@@ -78,7 +78,7 @@ $conn->close();
             <button class="back-btn" onclick="window.location.href='profile_dual.php'">← Back </button>
         </nav>
     </header>
-    <?php include 'nav_header.php'; ?>
+    <!-- <?php include 'nav_header.php'; ?> -->
     <style>body { padding-top: 0 !important; }</style>
 
     <div class="container">
