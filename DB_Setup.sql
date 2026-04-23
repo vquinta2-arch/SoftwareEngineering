@@ -10,7 +10,8 @@ CREATE TABLE Users(
     Phone_Number NVARCHAR(12),
     Email VARCHAR(100) NOT NULL UNIQUE,
     User_Password NVARCHAR(100) NOT NULL,
-    Registration_Date DATE DEFAULT (CURRENT_DATE)
+    Registration_Date DATE DEFAULT (CURRENT_DATE),
+    Status ENUM('active', 'deactivated') DEFAULT 'active'
 );
 
 ALTER TABLE Users AUTO_INCREMENT = 1000;
@@ -27,6 +28,7 @@ CREATE TABLE Admins(
     UserID INT NOT NULL,
     Hours_Start_Time TIME NOT NULL DEFAULT '09:00:00',
     Hours_End_Time TIME NOT NULL DEFAULT '17:00:00',
+    Status ENUM('active', 'deactivated') DEFAULT 'active',
     CONSTRAINT FK_Admin_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID),
     PRIMARY KEY (AdminID, UserID)
 );
@@ -40,6 +42,7 @@ CREATE TABLE Instructors(
     Profession NVARCHAR(100) NOT NULL,
     Hours_Start_Time TIME NOT NULL DEFAULT '09:00:00',
     Hours_End_Time TIME NOT NULL DEFAULT '17:00:00',
+    Status ENUM('active', 'deactivated') DEFAULT 'active',
     CONSTRAINT FK_Instructors_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID),
     PRIMARY KEY (InstructID, UserID)
 );
@@ -51,7 +54,8 @@ CREATE TABLE Facilities(
     Facility_Name NVARCHAR(100) NOT NULL,
 	Address NVARCHAR(100) NOT NULL,
     Phone_Number NVARCHAR(15) NOT NULL,
-    Facility_Type NVARCHAR(100) NOT NULL
+    Facility_Type NVARCHAR(100) NOT NULL,
+    Status ENUM('active', 'deactivated') DEFAULT 'active'
 );
 
 ALTER TABLE Facilities AUTO_INCREMENT = 1000;
@@ -62,6 +66,7 @@ CREATE TABLE FacilityManagers(
     FacilityID INT NOT NULL,
     Hours_Start_Time TIME NOT NULL DEFAULT '09:00:00',
     Hours_End_Time TIME NOT NULL DEFAULT '17:00:00',
+    Status ENUM('active', 'deactivated') DEFAULT 'active',
     CONSTRAINT FK_FacilityManagers_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID),
     CONSTRAINT FK_FacilityManagerss_FacilityID FOREIGN KEY (FacilityID) REFERENCES Facilities(FacilityID),
     PRIMARY KEY (FacilityManagerID, UserID)
@@ -75,12 +80,14 @@ CREATE TABLE FacilityRooms(
     Room_Name NVARCHAR(50) NOT NULL,
     Capacity INT NOT NULL,
     Description NVARCHAR(150) NOT NULL,
+    Status ENUM('active', 'deactivated') DEFAULT 'active',
     CONSTRAINT FK_FacilityRooms_FacilityID FOREIGN KEY (FacilityID) REFERENCES Facilities(FacilityID),
     PRIMARY KEY (FacilityRoomID, FacilityID)
 );
 
 ALTER TABLE FacilityRooms AUTO_INCREMENT = 1000;
 --
+-- Addition of overriding fields for Sprint 5
 CREATE TABLE Classes(
 	ClassID INT AUTO_INCREMENT UNIQUE NOT NULL,
     InstructID INT,
@@ -92,9 +99,14 @@ CREATE TABLE Classes(
     Capacity INT NOT NULL,
 	Title NVARCHAR(50) NOT NULL,
 	Description NVARCHAR(150) NOT NULL,
+    Status ENUM('active', 'deactivated') DEFAULT 'active',
+    Cancel_Reason TEXT DEFAULT NULL,
+    Cancelled_By_UserID INT DEFAULT NULL,
+    Cancelled_At DATETIME DEFAULT NULL,
     CONSTRAINT FK_Classes_InstructID FOREIGN KEY (InstructID) REFERENCES Instructors(InstructID),
 	CONSTRAINT FK_Classes_FacilityID FOREIGN KEY (FacilityID) REFERENCES Facilities(FacilityID),
 	CONSTRAINT FK_Classes_FacilityRoomID FOREIGN KEY (FacilityRoomID) REFERENCES FacilityRooms(FacilityRoomID),
+    CONSTRAINT FK_Classes_CancelledBy  FOREIGN KEY (Cancelled_By_UserID) REFERENCES Users(UserID) ON DELETE SET NULL,
 	PRIMARY KEY (ClassID, FacilityID, FacilityRoomID)
 );
 
@@ -106,17 +118,24 @@ CREATE TABLE Equipment(
     Amount INT NOT NULL,
 	Equipment_Name NVARCHAR(100) NOT NULL,
     Maintenance_Notes NVARCHAR(100) NOT NULL,
+    Status ENUM('active', 'deactivated') DEFAULT 'active',
     CONSTRAINT FK_Equipment_FacilityID FOREIGN KEY (FacilityID) REFERENCES Facilities(FacilityID),
     PRIMARY KEY (EquipmentID, FacilityID)
 );
 
 ALTER TABLE Equipment AUTO_INCREMENT = 1000;
 --
+-- Sprint 5 Updated Reservations table to include the deletion + status
 CREATE TABLE Reservations(
     ClassID INT NOT NULL,
     UserID INT NOT NULL,
+    Status ENUM('active', 'deactivated') DEFAULT 'active',
+    Cancel_Reason TEXT DEFAULT NULL,
+    Cancelled_By_UserID INT DEFAULT NULL,
+    Cancelled_At DATETIME DEFAULT NULL,
     CONSTRAINT FK_Reservations_ClassID FOREIGN KEY (ClassID) REFERENCES Classes(ClassID),
     CONSTRAINT FK_Reservations_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID),
+    CONSTRAINT FK_Reservations_CancelledBy FOREIGN KEY (Cancelled_By_UserID) REFERENCES Users(UserID),
     PRIMARY KEY (ClassID, UserID)
 );
 --
@@ -155,6 +174,8 @@ CREATE TABLE IF NOT EXISTS Notifications_Sent (
     SentAt         DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     NotifType      VARCHAR(20)  NOT NULL DEFAULT 'upcoming',  -- 'upcoming' | 'staff_new_booking'
     UNIQUE KEY uq_user_class_type (UserID, ClassID, NotifType),
+
+
     FOREIGN KEY (UserID)  REFERENCES Users(UserID)   ON DELETE CASCADE,
     FOREIGN KEY (ClassID) REFERENCES Classes(ClassID) ON DELETE CASCADE
 );
