@@ -210,7 +210,6 @@ if (isset($_SESSION['alert'])) {
     <?= htmlspecialchars($alert['message']) ?>
 </div>
 <?php endif; ?>
-
 <?php include 'nav_header.php'; ?>
 
 <!-- HERO -->
