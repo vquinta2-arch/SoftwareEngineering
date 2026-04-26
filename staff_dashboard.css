@@ -45,7 +45,6 @@ body {
     background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
     min-height: 100vh;
     color: var(--text-dark);
-    padding: 20px;
 }
 
 /* ─────────────────────────────────────── */
@@ -55,6 +54,8 @@ body {
     max-width: 1400px;
     margin: 0 auto;
     display: grid;
+    padding: 20px;
+    background-color: #1a2a75;
     grid-template-columns: 350px 1fr;
     gap: 30px;
     animation: fadeIn 0.5s ease-in;
