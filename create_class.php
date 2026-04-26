@@ -116,6 +116,8 @@ $conn->close();
     </style>
 </head>
 <body>
+    <?php include 'nav_header.php'; ?>
+
   <div class="container">
     <div class="logo"> <a href="home_page.php">FitAustin</a></div>
     <h2>Create Class</h2>
