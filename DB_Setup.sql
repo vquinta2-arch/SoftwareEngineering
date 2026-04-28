@@ -148,6 +148,7 @@ CREATE TABLE Equipment_Reservations(
 --
 CREATE TABLE Reservation_History(
 	UserID INT NOT NULL,
+    ClassID INT NOT NULL,
     Instructor_FName NVARCHAR(100) NOT NULL,
     Instructor_LName NVARCHAR(100) NOT NULL,
     Facility_Name NVARCHAR(100) NOT NULL,
@@ -159,7 +160,9 @@ CREATE TABLE Reservation_History(
     Class_Desc NVARCHAR(150) NOT NULL,
     Capacity INT NOT NULL,
 	Room_Name NVARCHAR(50) NOT NULL,
-    CONSTRAINT FK_Reservation_History_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID)
+    Rating INT DEFAULT NULL,
+    CONSTRAINT FK_Reservation_History_UserID FOREIGN KEY (UserID) REFERENCES Users(UserID),
+    CONSTRAINT UNIQUE KEY UserID_ClassID (UserID, ClassID)
 );
 
 -- ─────────────────────────────────────────────────────────────────
