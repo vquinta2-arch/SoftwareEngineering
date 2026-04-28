@@ -377,11 +377,10 @@ BEGIN
 END$$
 DELIMITER ;
 
--- Create a daily event to automate archival at 12:01 AM every day
-DROP EVENT IF EXISTS DailyReservationArchive;
-CREATE EVENT DailyReservationArchive
-ON SCHEDULE EVERY 1 DAY
-STARTS (TIMESTAMP(CURRENT_DATE) + INTERVAL 1 DAY + INTERVAL 1 MINUTE)
+-- Create an event to automate archivalevery 15 minutes.
+DROP EVENT IF EXISTS ReservationArchive;
+CREATE EVENT ReservationArchive
+ON SCHEDULE EVERY 15 MINUTE
 DO
     CALL ArchiveOldReservations();
 
