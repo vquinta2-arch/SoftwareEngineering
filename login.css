@@ -100,3 +100,19 @@ body {
     .link a:hover {
       text-decoration: underline;
     }
+
+    /* Centering and spacing for the CAPTCHA */
+    .g-recaptcha {
+    margin: 15px 0; /* Vertical spacing */
+    display: flex;
+    justify-content: center;
+    }
+
+   /* Optional: Handle the 304px width on smaller containers */
+   @media screen and (max-width: 350px) {
+   .g-recaptcha {
+    transform: scale(0.85); /* Slightly shrink if the screen is tiny */
+    transform-origin: 0 0;
+    margin-left: 10px;
+        }
+    }
