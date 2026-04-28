@@ -130,6 +130,35 @@ $countStmt->execute();
 $totalCompleted = $countStmt->get_result()->fetch_assoc()['cnt'];
 $countStmt->close();
 
+// Handle Rating Submission from Dashboard
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['rate_class_dashboard'])) {
+    $classId = (int)$_POST['class_id'];
+    $rating = (int)$_POST['rating'];
+    try {
+        $stmt = $conn->prepare("CALL RateReservation(?, ?, ?)");
+        $stmt->bind_param("iii", $userId, $classId, $rating);
+        $stmt->execute();
+        $stmt->close();
+        header('Location: profile_dual.php?status=rated');
+        exit;
+    } catch (Exception $e) {}
+}
+
+// Fetch all history records for the scrollable showcase
+$allHistory = [];
+$checkCols = $conn->query("SHOW COLUMNS FROM Reservation_History LIKE 'ClassID'");
+if ($checkCols && $checkCols->num_rows > 0) {
+    $historyStmt = $conn->prepare("SELECT Class_Title, Facility_Name, Class_Date, Rating, ClassID FROM Reservation_History WHERE UserID = ? ORDER BY Class_Date DESC");
+    $historyStmt->bind_param("i", $userId);
+    $historyStmt->execute();
+    $historyRes = $historyStmt->get_result();
+    while ($h = $historyRes->fetch_assoc()) {
+        $h['formatted_date'] = date('M d, Y', strtotime($h['Class_Date']));
+        $allHistory[] = $h;
+    }
+    $historyStmt->close();
+}
+
 $conn->close();
 ?>
 <!DOCTYPE html>
@@ -189,7 +218,11 @@ $conn->close();
 
             <div class="stats-card">
                 <div class="stat"><h3><?php echo count($todayClasses) + count($futureClasses); ?></h3><p>Upcoming</p></div>
-                <div class="stat"><h3><?php echo $totalCompleted; ?></h3><p>Completed</p></div>
+                <div class="stat">
+                    <h3><?php echo $totalCompleted; ?></h3>
+                    <p>Completed</p>
+                    <a href="view_history.php" style="font-size: 0.7rem; color: var(--accent-blue); text-decoration: none;">View History</a>
+                </div>
             </div>
         </div>
 
@@ -214,6 +247,51 @@ $conn->close();
                     </div>
                 <?php endforeach; ?>
             </div>
+
+            <!-- Class History Section -->
+            <div class="panel-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2><i class="fas fa-history"></i> Class History</h2>
+                    <a href="view_history.php" style="font-size: 0.8rem; color: var(--accent-blue); text-decoration: none;">View All</a>
+                </div>
+                <div class="history-scroll">
+                    <?php if (empty($allHistory)): ?>
+                        <p class="no-data">No class history yet.</p>
+                    <?php else: ?>
+                        <?php foreach ($allHistory as $h): ?>
+                            <div class="history-item">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                    <div>
+                                        <h3 style="margin: 0; font-size: 1rem; color: white;"><?php echo htmlspecialchars($h['Class_Title']); ?></h3>
+                                        <p style="margin: 4px 0; font-size: 0.8rem; color: rgba(255,255,255,0.6);">
+                                            <?php echo htmlspecialchars($h['Facility_Name']); ?> • <?php echo $h['formatted_date']; ?>
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <?php if ($h['Rating']): ?>
+                                    <div class="rating-stars">
+                                        <?php for($i=0; $i<$h['Rating']; $i++) echo '<i class="fas fa-star"></i>'; ?>
+                                    </div>
+                                <?php else: ?>
+                                    <form method="POST" class="rate-dashboard-form">
+                                        <input type="hidden" name="class_id" value="<?php echo $h['ClassID']; ?>">
+                                        <select name="rating" class="rate-select" required>
+                                            <option value="">Rate...</option>
+                                            <option value="5">5 - Excellent</option>
+                                            <option value="4">4 - Very Good</option>
+                                            <option value="3">3 - Good</option>
+                                            <option value="2">2 - Fair</option>
+                                            <option value="1">1 - Poor</option>
+                                        </select>
+                                        <button type="submit" name="rate_class_dashboard" class="rate-btn">Submit</button>
+                                    </form>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -222,8 +300,16 @@ $conn->close();
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.has('status')) {
             const banner = document.getElementById('statusBanner');
-            banner.textContent = "Profile Updated Successfully";
-            banner.className = "status-banner is-visible is-success";
+            const status = urlParams.get('status');
+            
+            if (status === 'profile_updated') {
+                banner.textContent = "Profile Updated Successfully";
+                banner.className = "status-banner is-visible is-success";
+            } else if (status === 'rated') {
+                banner.textContent = "Rating submitted successfully!";
+                banner.className = "status-banner is-visible is-success";
+            }
+            
             setTimeout(() => banner.classList.remove('is-visible'), 3000);
         }
     </script>
