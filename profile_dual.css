@@ -412,7 +412,7 @@ body {
 /* Messages: success (green), warning (yellow), error (red) based on status code */
 .status-banner {
     position: fixed;
-    top: 20px;
+    top: 80px;
     right: 20px;
     padding: 16px 20px;
     border-radius: 10px;
