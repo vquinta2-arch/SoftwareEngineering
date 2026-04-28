@@ -269,24 +269,28 @@ $conn->close();
                                     </div>
                                 </div>
 
-                                <?php if ($h['Rating']): ?>
-                                    <div class="rating-stars">
-                                        <?php for($i=0; $i<$h['Rating']; $i++) echo '<i class="fas fa-star"></i>'; ?>
-                                    </div>
-                                <?php else: ?>
+                                <div>
+                                    <?php if ($h['Rating']): ?>
+                                        <div class="rating-stars">
+                                            <?php for($i=0; $i<$h['Rating']; $i++) echo '<i class="fas fa-star"></i>'; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                    
                                     <form method="POST" class="rate-dashboard-form">
                                         <input type="hidden" name="class_id" value="<?php echo $h['ClassID']; ?>">
                                         <select name="rating" class="rate-select" required>
                                             <option value="">Rate...</option>
-                                            <option value="5">5 - Excellent</option>
-                                            <option value="4">4 - Very Good</option>
-                                            <option value="3">3 - Good</option>
-                                            <option value="2">2 - Fair</option>
-                                            <option value="1">1 - Poor</option>
+                                            <option value="5" <?php echo ($h['Rating'] == 5) ? 'selected' : ''; ?>>5 - Excellent</option>
+                                            <option value="4" <?php echo ($h['Rating'] == 4) ? 'selected' : ''; ?>>4 - Very Good</option>
+                                            <option value="3" <?php echo ($h['Rating'] == 3) ? 'selected' : ''; ?>>3 - Good</option>
+                                            <option value="2" <?php echo ($h['Rating'] == 2) ? 'selected' : ''; ?>>2 - Fair</option>
+                                            <option value="1" <?php echo ($h['Rating'] == 1) ? 'selected' : ''; ?>>1 - Poor</option>
                                         </select>
-                                        <button type="submit" name="rate_class_dashboard" class="rate-btn">Submit</button>
+                                        <button type="submit" name="rate_class_dashboard" class="rate-btn">
+                                            <?php echo $h['Rating'] ? 'Update' : 'Submit'; ?>
+                                        </button>
                                     </form>
-                                <?php endif; ?>
+                                </div>
                             </div>
                         <?php endforeach; ?>
                     <?php endif; ?>
