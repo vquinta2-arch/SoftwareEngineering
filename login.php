@@ -4,73 +4,88 @@ session_start();
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
+// Load .env credentials
+$env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
+
 // Get POST data
 $email = isset($_POST['email']) ? trim($_POST['email']) : '';
 $password = isset($_POST['password']) ? trim($_POST['password']) : '';
+$recaptcha_response = isset($_POST['g-recaptcha-response']) ? $_POST['g-recaptcha-response'] : '';
 
-// 1. Basic presence check
-if (!$email || !$password) {
-    $error_message = "❌ Email and password are required.";
-} elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    $error_message = "❌ Please enter a valid email address.";
-} else {
-    // Load database credentials
-    $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
-    if (!$env) {
-        $error_message = "❌ Failed to load .env file";
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // 1. Mandatory CAPTCHA Check
+    if (empty($recaptcha_response)) {
+        $error_message = "❌ Please complete the CAPTCHA.";
     } else {
-        $host = $env['DB_HOST'];
-        $dbusername = $env['DB_USER'];
-        $dbpassword = $env['DB_PASS'];
-        $dbname = $env['DB_NAME'];
+        // Verify CAPTCHA with Google API
+        $secret = $env['RECAPTCHA_SECRET_KEY']; 
+        $verify_url = "https://www.google.com/recaptcha/api/siteverify?secret=$secret&response=$recaptcha_response";
+        $response = file_get_contents($verify_url);
+        $responseData = json_decode($response);
 
-        // Connect to the database
-        $conn = new mysqli($host, $dbusername, $dbpassword, $dbname);
-
-        if ($conn->connect_error) {
-            $error_message = "❌ DB Connection failed: " . $conn->connect_error;
+        if (!$responseData->success) {
+            $error_message = "❌ CAPTCHA verification failed. Please try again.";
+        } 
+        // 2. Basic presence check
+        elseif (!$email || !$password) {
+            $error_message = "❌ Email and password are required.";
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error_message = "❌ Please enter a valid email address.";
         } else {
-            // Prepare SELECT query
-            $stmt = $conn->prepare("SELECT UserID, Email, User_Password FROM Users WHERE Email = ?");
-            $stmt->bind_param("s", $email);
-            $stmt->execute();
-            $result = $stmt->get_result();
-
-            if ($result->num_rows === 1) {
-                $user = $result->fetch_assoc();
-
-                // Check if account is active
-                if ($user['Status'] === 'deactivated') {
-                    $error_message = "❌ Your account has been deactivated. Please contact support.";
-                // Verify password hash
-                } elseif (password_verify($password, $user['User_Password'])) {
-                    $_SESSION['user_id'] = $user['UserID'];
-                    session_regenerate_id(true);
-                    $_SESSION['user_id'] = (int)$user['UserID'];    // primary place to store user id
-                    $_SESSION['email'] = $user['Email'];
-
-                    // Login successful, session set, continue to show logged in page
-                } else {
-                    $error_message = "❌ Invalid password";
-                }
+            // 3. Database Logic
+            if (!$env) {
+                $error_message = "❌ Failed to load .env file";
             } else {
-                $error_message = "❌ No user found with that email";
-            }
+                $host = $env['DB_HOST'];
+                $dbusername = $env['DB_USER'];
+                $dbpassword = $env['DB_PASS'];
+                $dbname = $env['DB_NAME'];
 
-            $stmt->close();
-            $conn->close();
+                $conn = new mysqli($host, $dbusername, $dbpassword, $dbname);
+
+                if ($conn->connect_error) {
+                    $error_message = "❌ DB Connection failed: " . $conn->connect_error;
+                } else {
+                    $stmt = $conn->prepare("SELECT UserID, Email, User_Password, Status FROM Users WHERE Email = ?");
+                    $stmt->bind_param("s", $email);
+                    $stmt->execute();
+                    $result = $stmt->get_result();
+
+                    if ($result->num_rows === 1) {
+                        $user = $result->fetch_assoc();
+
+                        if ($user['Status'] === 'deactivated') {
+                            $error_message = "❌ Your account has been deactivated. Please contact support.";
+                        } elseif (password_verify($password, $user['User_Password'])) {
+                            // Login successful
+                            session_regenerate_id(true);
+                            $_SESSION['user_id'] = (int)$user['UserID'];
+                            $_SESSION['email'] = $user['Email'];
+                            
+                            header("Location: profile_dual.php");
+                            exit();
+                        } else {
+                            $error_message = "❌ Invalid password";
+                        }
+                    } else {
+                        $error_message = "❌ No user found with that email";
+                    }
+                    $stmt->close();
+                    $conn->close();
+                }
+            }
         }
     }
 }
 ?>
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Login | FitAustin</title>
-  <link rel="stylesheet" href="login.css">
+    <meta charset="UTF-8">
+    <title>Login | FitAustin</title>
+    <link rel="stylesheet" href="login.css">
+    <script src="https://www.google.com/recaptcha/enterprise.js" async defer></script>
 </head>
 <body>
 
@@ -83,7 +98,6 @@ if (!$email || !$password) {
     <?php endif; ?>
 
     <?php if (isset($_SESSION['user_id'])): ?>
-      <?php header("Location: profile_dual.php"); ?>
       <p>Welcome back, <?php echo htmlspecialchars($_SESSION['email']); ?>! You are logged in.</p>
       <a href="profile_dual.php">Go to your profile</a>
       <br><br>
@@ -97,6 +111,11 @@ if (!$email || !$password) {
         <div class="password-container">
           <input type="password" id="password" name="password" required>
           <button type="button" id="togglePassword">👁️</button>
+        </div>
+
+        <div class="g-recaptcha" 
+             data-sitekey="6Leicc4sAAAAABk1up3alf6QBJPzAB9iyYyE4V73" 
+             style="margin-bottom: 15px; display: flex; justify-content: center;">
         </div>
 
         <p id="error" style="color: red; font-size: 14px;"></p>
