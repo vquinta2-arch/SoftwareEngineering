@@ -262,8 +262,8 @@ $conn->close();
                             <div class="history-item">
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                                     <div>
-                                        <h3 style="margin: 0; font-size: 1rem; color: white;"><?php echo htmlspecialchars($h['Class_Title']); ?></h3>
-                                        <p style="margin: 4px 0; font-size: 0.8rem; color: rgba(255,255,255,0.6);">
+                                        <h3><?php echo htmlspecialchars($h['Class_Title']); ?></h3>
+                                        <p>
                                             <?php echo htmlspecialchars($h['Facility_Name']); ?> • <?php echo $h['formatted_date']; ?>
                                         </p>
                                     </div>
