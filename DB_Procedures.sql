@@ -325,10 +325,11 @@ CREATE PROCEDURE ArchiveOldReservations()
 BEGIN
     START TRANSACTION;
     
-    -- 1. Move past reservations to Reservation_History
-    -- Joins with Users (via Instructors), Facilities, and FacilityRooms for de-normalization
+    -- Move past reservations to Reservation_History
+    -- Captures both active and cancelled (deactivated) reservations for the history log.
     INSERT INTO Reservation_History (
         UserID, 
+        ClassID,
         Instructor_FName, 
         Instructor_LName, 
         Facility_Name, 
@@ -343,6 +344,7 @@ BEGIN
     )
     SELECT 
         r.UserID, 
+        r.ClassID,
         u_inst.First_Name, 
         u_inst.Last_Name, 
         f.Facility_Name, 
@@ -360,18 +362,19 @@ BEGIN
     JOIN Users u_inst ON i.UserID = u_inst.UserID
     JOIN Facilities f ON c.FacilityID = f.FacilityID
     JOIN FacilityRooms fr ON c.FacilityRoomID = fr.FacilityRoomID AND c.FacilityID = fr.FacilityID
-    WHERE c.Class_Date < CURDATE();
+    WHERE TIMESTAMP(c.Class_Date, c.Class_End_Time) < NOW()
+    AND r.Status = 'active';
 	
     SET SQL_SAFE_UPDATES = 0;
-    -- 2. Delete the archived records from active Reservations
+    -- Delete the archived records from active Reservations
     DELETE r FROM Reservations r
     JOIN Classes c ON r.ClassID = c.ClassID
-    WHERE c.Class_Date < CURDATE();
+    WHERE TIMESTAMP(c.Class_Date, c.Class_End_Time) < NOW()
+    AND r.Status = 'active';
     SET SQL_SAFE_UPDATES = 1;
     
     COMMIT;
 END$$
-
 DELIMITER ;
 
 -- Create a daily event to automate archival at 12:01 AM every day
@@ -381,3 +384,23 @@ ON SCHEDULE EVERY 1 DAY
 STARTS (TIMESTAMP(CURRENT_DATE) + INTERVAL 1 DAY + INTERVAL 1 MINUTE)
 DO
     CALL ArchiveOldReservations();
+
+-- Create the Safety Procedure for Rating
+DROP PROCEDURE IF EXISTS RateReservation;
+DELIMITER $$
+CREATE PROCEDURE RateReservation(
+    IN p_UserID INT,
+    IN p_ClassID INT,
+    IN p_Rating INT
+)
+BEGIN
+    
+    IF p_Rating < 1 OR p_Rating > 5 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Invalid rating: Must be between 1 and 5.';
+    END IF;
+	
+    UPDATE Reservation_History 
+    SET Rating = p_Rating 
+    WHERE UserID = p_UserID AND ClassID = p_ClassID;
+END $$
+DELIMITER ;
