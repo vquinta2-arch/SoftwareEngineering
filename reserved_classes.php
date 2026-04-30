@@ -62,15 +62,14 @@ while ($row = $res_reserved->fetch_assoc()) {
 
 /**
  * FETCH AVAILABLE CLASSES
- * Added: AND r.Status = 'active' inside the NOT EXISTS clause
- * This ensures that if a user has a 'deactivated' reservation, the class 
- * shows up in the available list again.
  */
+
 $sql_available = "
     SELECT c.ClassID, c.Title, c.Class_Date, c.Class_Start_Time, c.Class_End_Time, f.Facility_Name
     FROM Classes c
     INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
-    WHERE TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+    WHERE c.Status = 'active' -- ADD THIS LINE HERE
+    AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
     AND NOT EXISTS (
         SELECT 1 
         FROM Reservations r
