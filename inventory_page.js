@@ -82,47 +82,47 @@ function createClassItemMarkup(item, isReserved = false) {
 /**
  * Sends a registration request to the server.
  */
-async function registerForClass(classId, className, classDate) {
-    if (!classId) {
-        alert("Error: Could not identify the Class ID. Check console for details.");
-        console.error("Registration aborted: classId is null or undefined.");
-        return;
-    }
+async function registerForClass(classId, btnElement) {
+    if (!classId) return;
+
+    // --- STEP 1: UI FEEDBACK (The Processing Button) ---
+    const originalHtml = btnElement.innerHTML;
+    const originalClassName = btnElement.className;
+    
+    btnElement.disabled = true;
+    btnElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
 
     try {
         const formData = new FormData();
         formData.append('action', 'add');
         formData.append('classId', classId);
-        formData.append('className', className); 
-        formData.append('classDate', classDate); 
 
         const response = await fetch('manage_class.php', {
             method: 'POST',
-            body: formData,
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            }
+            body: formData
         });
 
-        // Debugging: handle potential non-JSON errors
-        const text = await response.text();
-        let result;
-        try {
-            result = JSON.parse(text);
-        } catch (e) {
-            console.error("Server returned non-JSON response:", text);
-            alert("A server error occurred. Please try again later.");
-            return;
-        }
+        const result = await response.json();
 
         if (result.success) {
-            window.location.href = 'inventory_page.php?status=added';
+            // Success: Update the button to show it worked
+            btnElement.innerHTML = '<i class="fas fa-check"></i> Registered!';
+            btnElement.className = 'btn btn-success btn-small';
+            
+            // Refresh lists in background without reloading the page
+            if (typeof loadReservations === "function") {
+                loadReservations();
+            }
         } else {
+            // Error: Reset button so they can try again
             alert(result.message || 'Registration failed.');
+            btnElement.disabled = false;
+            btnElement.innerHTML = originalHtml;
         }
     } catch (err) {
         console.error('Error:', err);
-        alert('An error occurred while trying to register.');
+        btnElement.disabled = false;
+        btnElement.innerHTML = originalHtml;
     }
 }
 
