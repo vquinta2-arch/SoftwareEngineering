@@ -403,3 +403,9 @@ BEGIN
     WHERE UserID = p_UserID AND ClassID = p_ClassID;
 END $$
 DELIMITER ;
+
+-- Indexes for speeding up the registration process in the low ram environemnt of the droplet
+CREATE INDEX idx_res_user_status ON Reservations(UserID, Status);
+CREATE INDEX idx_res_class_status ON Reservations(ClassID, Status);
+CREATE INDEX idx_class_date_time ON Classes(Class_Date, Class_Start_Time, Class_End_Time, Status);
+CREATE INDEX idx_class_instructor ON Classes(ClassID, InstructID);
