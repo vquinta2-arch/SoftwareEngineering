@@ -85,10 +85,12 @@ function createClassItemMarkup(item, isReserved = false) {
 async function registerForClass(classId, btnElement) {
     if (!classId) return;
 
-    // 1. Immediate UI Feedback: Disable button and show loading
-    const originalContent = btnElement.innerHTML;
+    // --- STEP 1: UI FEEDBACK (The Processing Button) ---
+    const originalHtml = btnElement.innerHTML;
+    const originalClassName = btnElement.className;
+    
     btnElement.disabled = true;
-    btnElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i>...';
+    btnElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
 
     try {
         const formData = new FormData();
@@ -97,25 +99,30 @@ async function registerForClass(classId, btnElement) {
 
         const response = await fetch('manage_class.php', {
             method: 'POST',
-            body: formData,
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            body: formData
         });
 
         const result = await response.json();
 
         if (result.success) {
-            // Speed boost: Redirect immediately on success
-            window.location.href = 'inventory_page.php?status=added';
+            // Success: Update the button to show it worked
+            btnElement.innerHTML = '<i class="fas fa-check"></i> Registered!';
+            btnElement.className = 'btn btn-success btn-small';
+            
+            // Refresh lists in background without reloading the page
+            if (typeof loadReservations === "function") {
+                loadReservations();
+            }
         } else {
+            // Error: Reset button so they can try again
             alert(result.message || 'Registration failed.');
-            // Re-enable button if it failed
             btnElement.disabled = false;
-            btnElement.innerHTML = originalContent;
+            btnElement.innerHTML = originalHtml;
         }
     } catch (err) {
         console.error('Error:', err);
         btnElement.disabled = false;
-        btnElement.innerHTML = originalContent;
+        btnElement.innerHTML = originalHtml;
     }
 }
 
