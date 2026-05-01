@@ -82,6 +82,106 @@ function createClassItemMarkup(item, isReserved = false) {
 // Global state to store loaded classes for quick lookups
 let availableClassesStore = [];
 
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function launchConfettiBurst() {
+    const layer = document.createElement('div');
+    layer.className = 'celebration-layer';
+    document.body.appendChild(layer);
+
+    const colors = ['#22c55e', '#f59e0b', '#3b82f6', '#ec4899', '#8b5cf6'];
+    for (let index = 0; index < 42; index += 1) {
+        const piece = document.createElement('span');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.background = colors[index % colors.length];
+        piece.style.animationDelay = `${Math.random() * 0.35}s`;
+        layer.appendChild(piece);
+    }
+
+    window.setTimeout(() => layer.remove(), 2200);
+}
+
+function getBadgeMessage(gamification) {
+    if (!gamification || !gamification.headline_badge) {
+        return '';
+    }
+
+    return `Unlocked: ${gamification.headline_badge.label}`;
+}
+
+function showExperienceFeedback(title, message, meta = []) {
+    const panel = document.getElementById('experienceFeedback');
+    if (!panel) return;
+
+    const chips = meta.map(item => (`
+        <span class="feedback-chip ${item.variant ? `is-${item.variant}` : ''}">${escapeHtml(item.text)}</span>
+    `)).join('');
+
+    panel.innerHTML = `
+        <h3>${escapeHtml(title)}</h3>
+        <p>${escapeHtml(message)}</p>
+        ${chips ? `<div class="feedback-meta">${chips}</div>` : ''}
+    `;
+    panel.classList.add('is-visible');
+
+    window.clearTimeout(showExperienceFeedback.hideTimer);
+    showExperienceFeedback.hideTimer = window.setTimeout(() => {
+        panel.classList.remove('is-visible');
+    }, 5200);
+}
+
+function buildSignupFeedback(result) {
+    const gamification = result?.gamification;
+    const meta = [];
+
+    if (gamification?.monthly) {
+        meta.push({ text: `${gamification.monthly.completed}/${gamification.monthly.goal} classes this month` });
+    }
+
+    const badgeMessage = getBadgeMessage(gamification);
+    if (badgeMessage) {
+        meta.push({ text: badgeMessage, variant: 'success' });
+    }
+
+    return {
+        title: 'You are booked',
+        message: result?.reaction || 'Locked in. Your class is on the calendar.',
+        meta
+    };
+}
+
+function buildDropFeedback(result, reason = '') {
+    const trimmedReason = reason.trim().toLowerCase();
+    let title = 'Reservation dropped';
+    let message = result?.reaction || 'That class has been released.';
+
+    if (trimmedReason.includes('sick') || trimmedReason.includes('ill')) {
+        title = 'Take care first';
+        message = 'Your reservation is cleared. Rest up and come back when you are ready.';
+    } else if (trimmedReason.includes('work') || trimmedReason.includes('meeting')) {
+        title = 'Schedule conflict handled';
+        message = 'Dropped cleanly. You can rebook once the calendar opens up again.';
+    } else if (trimmedReason.includes('family') || trimmedReason.includes('child')) {
+        title = 'Family comes first';
+        message = 'We released the spot. Pick another class whenever the timing works.';
+    }
+
+    const meta = [];
+    if (result?.gamification?.monthly) {
+        meta.push({ text: `${result.gamification.monthly.completed}/${result.gamification.monthly.goal} completed this month` });
+    }
+
+    return { title, message, meta };
+}
+
 /**
  * Sends a registration request to the server.
  */
@@ -119,6 +219,9 @@ async function registerForClass(classId, btnElement) {
             } else {
                 alert('Successfully registered!');
             }
+            const feedback = buildSignupFeedback(result);
+            showExperienceFeedback(feedback.title, feedback.message, feedback.meta);
+            launchConfettiBurst();
             
             // Refresh lists in background without reloading the page
             if (typeof loadReservations === "function") {
@@ -191,7 +294,9 @@ function wireQuickActionsForm() {
                 });
                 const res = await resp.json();
                 if (res.success) {
-                    alert('Successfully registered!');
+                    const feedback = buildSignupFeedback(res);
+                    showExperienceFeedback(feedback.title, feedback.message, feedback.meta);
+                    launchConfettiBurst();
                     loadReservations();
                 } else {
                     alert(res.message || 'Class not found.');
@@ -389,6 +494,55 @@ function openCancelReasonModal(classId) {
     }
 }
 
+async function submitCancellationForm(event) {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const submitButton = form.querySelector('button[type="submit"]');
+    const originalLabel = submitButton ? submitButton.innerHTML : '';
+    const reason = document.getElementById('cancel_reason')?.value || '';
+
+    if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Cancelling...';
+    }
+
+    try {
+        const response = await fetch('manage_class.php', {
+            method: 'POST',
+            body: new FormData(form),
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        });
+        const result = await response.json();
+
+        if (!result.success) {
+            alert(result.message || 'Could not cancel the reservation.');
+            return;
+        }
+
+        const feedback = buildDropFeedback(result, reason);
+        showExperienceFeedback(feedback.title, feedback.message, feedback.meta);
+
+        const cancelModal = document.getElementById('cancelReasonModal');
+        if (cancelModal) {
+            cancelModal.style.display = 'none';
+        }
+        form.reset();
+        loadReservations();
+    } catch (error) {
+        console.error(error);
+        alert('An error occurred while cancelling the reservation.');
+    } finally {
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.innerHTML = originalLabel;
+        }
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     showStatusBanner();
     wireSearchInput();
@@ -402,10 +556,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeEditX = document.querySelector('#editModal .close');
     const closeCancelX = document.querySelector('.close-cancel');
     const abortCancelBtn = document.getElementById('abortCancelBtn');
+    const cancelReasonForm = document.getElementById('cancelReasonForm');
 
     if (closeEditX) closeEditX.onclick = () => editModal.style.display = 'none';
     if (closeCancelX) closeCancelX.onclick = () => cancelModal.style.display = 'none';
     if (abortCancelBtn) abortCancelBtn.onclick = () => cancelModal.style.display = 'none';
+    if (cancelReasonForm) cancelReasonForm.addEventListener('submit', submitCancellationForm);
     
     window.onclick = (event) => {
         if (event.target === editModal) editModal.style.display = 'none';

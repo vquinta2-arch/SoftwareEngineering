@@ -100,3 +100,42 @@ body {
     .link a:hover {
       text-decoration: underline;
     }
+
+    .success-panel {
+      margin-top: 10px;
+      padding: 18px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ecfdf5, #dbeafe);
+      border: 1px solid #a7f3d0;
+      box-shadow: 0 12px 24px rgba(59, 130, 246, 0.12);
+    }
+
+    .success-subtitle {
+      color: #475569;
+      font-size: 13px;
+      margin: 10px 0 14px;
+      line-height: 1.5;
+    }
+
+    .celebration-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 9999;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -20px;
+      width: 10px;
+      height: 18px;
+      border-radius: 2px;
+      opacity: 0.92;
+      animation: confettiFall 1.8s linear forwards;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg); }
+      100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+    }
