@@ -22,7 +22,7 @@ function createClassItemMarkup(item, isReserved = false) {
         month: 'short',
         day: 'numeric',
         hour: '2-digit',
-        minute: '2-digit'
+        minute: '2-digit'   
     });
 
     // Format end time if available
@@ -59,7 +59,7 @@ function createClassItemMarkup(item, isReserved = false) {
         actionBtn = `
             <div class="action-buttons" style="margin-top: 0;">
                 <button type="button" class="btn btn-primary btn-small" 
-                    onclick="event.stopPropagation(); registerForClass(${safeClassId}, '${item.Title.replace(/'/g, "\\'")}', '${item.Class_Date}')">
+                    onclick="event.stopPropagation(); registerForClass(${safeClassId}, this)">
                     <i class="fas fa-plus"></i> Register
                 </button>
             </div>`;
@@ -79,6 +79,9 @@ function createClassItemMarkup(item, isReserved = false) {
         </div>`;
 }
 
+// Global state to store loaded classes for quick lookups
+let availableClassesStore = [];
+
 /**
  * Sends a registration request to the server.
  */
@@ -86,11 +89,15 @@ async function registerForClass(classId, btnElement) {
     if (!classId) return;
 
     // --- STEP 1: UI FEEDBACK (The Processing Button) ---
-    const originalHtml = btnElement.innerHTML;
-    const originalClassName = btnElement.className;
+    const isStandardButton = btnElement && btnElement.tagName === 'BUTTON';
+    let originalHtml, originalClassName;
     
-    btnElement.disabled = true;
-    btnElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+    if (isStandardButton) {
+        originalHtml = btnElement.innerHTML;
+        originalClassName = btnElement.className;
+        btnElement.disabled = true;
+        btnElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+    }
 
     try {
         const formData = new FormData();
@@ -99,15 +106,19 @@ async function registerForClass(classId, btnElement) {
 
         const response = await fetch('manage_class.php', {
             method: 'POST',
-            body: formData
+            body: formData,
+            headers: { 'Accept': 'application/json' }
         });
 
         const result = await response.json();
 
         if (result.success) {
-            // Success: Update the button to show it worked
-            btnElement.innerHTML = '<i class="fas fa-check"></i> Registered!';
-            btnElement.className = 'btn btn-success btn-small';
+            if (isStandardButton) {
+                btnElement.innerHTML = '<i class="fas fa-check"></i> Registered!';
+                btnElement.className = 'btn btn-success btn-small';
+            } else {
+                alert('Successfully registered!');
+            }
             
             // Refresh lists in background without reloading the page
             if (typeof loadReservations === "function") {
@@ -116,14 +127,83 @@ async function registerForClass(classId, btnElement) {
         } else {
             // Error: Reset button so they can try again
             alert(result.message || 'Registration failed.');
-            btnElement.disabled = false;
-            btnElement.innerHTML = originalHtml;
+            if (isStandardButton) {
+                btnElement.disabled = false;
+                btnElement.innerHTML = originalHtml;
+            }
         }
     } catch (err) {
         console.error('Error:', err);
-        btnElement.disabled = false;
-        btnElement.innerHTML = originalHtml;
+        if (isStandardButton) {
+            btnElement.disabled = false;
+            btnElement.innerHTML = originalHtml;
+        }
     }
+}
+
+/**
+ * Intercepts the Quick Actions form to find ClassID locally and use AJAX.
+ */
+function wireQuickActionsForm() {
+    const form = document.getElementById('classForm');
+    if (!form) return;
+
+    form.addEventListener('submit', async (e) => {
+        const actionSelect = document.getElementById('action');
+        if (!actionSelect || actionSelect.value !== 'add') return; 
+
+        e.preventDefault();
+        
+        const facility = document.getElementById('facility').value;
+        const title = document.getElementById('className').value.trim().toLowerCase();
+        const dateTimeInput = document.getElementById('classDate').value; 
+
+        if (!facility || !title || !dateTimeInput) {
+            alert("Please fill in all fields.");
+            return;
+        }
+
+        // Try to find ClassID locally from our pre-loaded list
+        const [date, time] = dateTimeInput.split('T');
+        const found = availableClassesStore.find(c => 
+            c.Title.toLowerCase() === title && 
+            c.Facility_Name === facility && 
+            c.Class_Date === date && 
+            (c.Class_Start_Time.startsWith(time) || time.startsWith(c.Class_Start_Time.substring(0,5)))
+        );
+
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (found) {
+            console.log("✓ Quick Action: Found ClassID locally:", found.ClassID);
+            registerForClass(found.ClassID, submitBtn);
+        } else {
+            console.log("! Quick Action: ClassID not found locally, falling back to server-side search...");
+            const formData = new FormData(form);
+            const originalHtml = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Searching...';
+
+            try {
+                const resp = await fetch('manage_class.php', { 
+                    method: 'POST', 
+                    body: formData,
+                    headers: { 'Accept': 'application/json' }
+                });
+                const res = await resp.json();
+                if (res.success) {
+                    alert('Successfully registered!');
+                    loadReservations();
+                } else {
+                    alert(res.message || 'Class not found.');
+                }
+            } catch (err) {
+                alert('Connection error.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalHtml;
+            }
+        }
+    });
 }
 
 function filterVisibleClasses(searchTerm) {
@@ -195,6 +275,9 @@ async function loadReservations() {
 
         const reserved = Array.isArray(data?.reserved) ? data.reserved : [];
         const available = Array.isArray(data?.available) ? data.available : [];
+
+        // Store available classes globally for Quick Action lookups
+        availableClassesStore = available;
 
         reservedContainer.innerHTML = reserved.length === 0 ? '<p class="empty-state">No reservations yet.</p>' : 
             reserved.slice(0, 3).map(item => createClassItemMarkup(item, true)).join('') + 
@@ -310,6 +393,7 @@ document.addEventListener('DOMContentLoaded', () => {
     showStatusBanner();
     wireSearchInput();
     wireCategoryCards();
+    wireQuickActionsForm();
     loadReservations();
 
     const editModal = document.getElementById('editModal');
