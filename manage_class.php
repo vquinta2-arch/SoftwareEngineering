@@ -53,7 +53,7 @@ function notifyStaffUserJoined(mysqli $conn, int $classId, string $studentName, 
     curl_setopt($ch, CURLOPT_POST, true);
     curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
     curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 3); 
+    curl_setopt($ch, CURLOPT_TIMEOUT, 2); // Lowered timeout for background speed
     @curl_exec($ch);
     curl_close($ch);
 }
@@ -94,7 +94,7 @@ function notifyStaffCancellation(mysqli $conn, int $classId, string $reason, str
     curl_setopt($ch, CURLOPT_POST, true);
     curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
     curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 3); 
+    curl_setopt($ch, CURLOPT_TIMEOUT, 2); // Lowered timeout
     @curl_exec($ch);
     curl_close($ch);
 }
@@ -130,9 +130,7 @@ function notifyInstructor(mysqli $conn, int $classID, string $studentName): void
 // ── Main logic ──────────────────────────────────────────────────
 try {
     $userId = $_SESSION['user_id'] ?? null;
-    $action  = $_POST['action'] ?? '';
-    
-    // Look for ID in all possible keys provided by your frontend
+    $action = $_POST['action'] ?? '';
     $classId = $_POST['classId'] ?? $_POST['class_id'] ?? $_POST['id'] ?? null;
 
     if (!$userId) {
@@ -143,14 +141,6 @@ try {
     $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
     $conn = new mysqli($env['DB_HOST'], $env['DB_USER'], $env['DB_PASS'], $env['DB_NAME']);
 
-    // Fetch Student Name
-    $nameStmt = $conn->prepare("SELECT First_Name, Last_Name FROM Users WHERE UserID = ?");
-    $nameStmt->bind_param('i', $userId);
-    $nameStmt->execute();
-    $nameResult = $nameStmt->get_result()->fetch_assoc();
-    $studentName = $nameResult ? trim($nameResult['First_Name'] . ' ' . $nameResult['Last_Name']) : 'A student';
-    $nameStmt->close();
-
     // ── DROP ───────────────────────────────────────────────────
     if ($action === 'drop' && $classId) {
         $reason = trim($_POST['cancel_reason'] ?? '');
@@ -158,35 +148,53 @@ try {
         $updateStmt->bind_param("siii", $reason, $userId, $userId, $classId);
 
         if ($updateStmt->execute() && $updateStmt->affected_rows > 0) {
+            $nameStmt = $conn->prepare("SELECT First_Name, Last_Name FROM Users WHERE UserID = ?");
+            $nameStmt->bind_param('i', $userId);
+            $nameStmt->execute();
+            $nr = $nameStmt->get_result()->fetch_assoc();
+            $studentName = $nr ? trim($nr['First_Name'] . ' ' . $nr['Last_Name']) : 'A student';
+            $nameStmt->close();
+
             if (!empty($env['N8N_WEBHOOK_STAFF_USER_CANCEL'])) {
                 notifyStaffCancellation($conn, (int)$classId, $reason, $studentName, $env['N8N_WEBHOOK_STAFF_USER_CANCEL']);
             }
             sendAlert("success", "Cancelled successfully.");
+        } else {
+            sendAlert("error", "Could not cancel.");
         }
-        sendAlert("error", "Could not cancel.");
 
-    // ── ADD ────────────────────────────────────────────────────
+    // ── ADD (Optimized: Success First / Background Tasks) ──────
     } elseif ($action === 'add' || $action === 'add_by_id') {
-        
-        // If ClassID is missing, try to find it using className and classDate (from your debug keys)
-        if (!$classId && isset($_POST['className']) && isset($_POST['classDate'])) {
-            $lookup = $conn->prepare("SELECT ClassID FROM Classes WHERE Title = ? AND Class_Date = ? LIMIT 1");
-            $lookup->bind_param("ss", $_POST['className'], $_POST['classDate']);
-            $lookup->execute();
-            $res = $lookup->get_result()->fetch_assoc();
-            $classId = $res['ClassID'] ?? null;
-            $lookup->close();
-        }
-
         if (!$classId) {
-            sendJson(false, "Error: Could not determine Class ID. Please ensure the frontend sends 'classId'.");
+            sendJson(false, "Error: Missing Class ID.");
         }
 
         $classId = (int)$classId;
+
+        // Step 1: Immediate Registration in Database
         $insertStmt = $conn->prepare("CALL RegisterForClass(?, ?)");
         $insertStmt->bind_param("ii", $userId, $classId);
         $insertStmt->execute();
         $insertStmt->close();
+
+        // Step 2: Disconnect the Browser immediately
+        // This makes the frontend think the request is finished instantly.
+        if (function_exists('fastcgi_finish_request')) {
+            echo json_encode(['success' => true, 'message' => 'Successfully registered!']);
+            
+            // Flush all output to the browser
+            session_write_close(); 
+            fastcgi_finish_request(); 
+            // FROM THIS POINT ON, THE USER HAS REFRESHED THEIR PAGE.
+        }
+
+        // Step 3: Background tasks (Slow handshakes happen here)
+        $nameStmt = $conn->prepare("SELECT First_Name, Last_Name FROM Users WHERE UserID = ?");
+        $nameStmt->bind_param('i', $userId);
+        $nameStmt->execute();
+        $nr = $nameStmt->get_result()->fetch_assoc();
+        $studentName = $nr ? trim($nr['First_Name'] . ' ' . $nr['Last_Name']) : 'A student';
+        $nameStmt->close();
 
         notifyInstructor($conn, $classId, $studentName);
 
@@ -194,10 +202,14 @@ try {
             notifyStaffUserJoined($conn, $classId, $studentName, $env['N8N_WEBHOOK_STAFF_USER_JOIN']);
         }
 
-        sendJson(true, 'Successfully registered!');
+        // Fallback for non-FPM environments
+        if (!function_exists('fastcgi_finish_request')) {
+            sendJson(true, 'Successfully registered!');
+        }
     }
 
 } catch (Exception $e) {
     if (in_array($action, ['add', 'add_by_id'])) sendJson(false, $e->getMessage());
     sendAlert("error", $e->getMessage());
 }
+?>
