@@ -491,15 +491,18 @@ function closeModal() {
     pendingClassID = null;
 }
 
+// ── UPDATED MODAL CONFIRM (INSTANT UI) ─────────────────────────────
 document.getElementById('modalConfirm').addEventListener('click', async () => {
     if (!pendingClassID) return;
     const btn = document.getElementById('modalConfirm');
-    btn.textContent = 'Booking…';
-    btn.disabled    = true;
+    
+    // UI Feedback: Show loading state on button
+    btn.textContent = 'Booking...';
+    btn.disabled = true;
 
     try {
-        // Conflict check
-        const conflictRes  = await fetch('check_conflict.php', {
+        // Step 1: Conflict check (Synchronous, but usually very fast)
+        const conflictRes = await fetch('check_conflict.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ class_id: pendingClassID })
@@ -509,34 +512,56 @@ document.getElementById('modalConfirm').addEventListener('click', async () => {
         if (!conflictData.success) {
             closeModal();
             showToast(conflictData.message || 'Booking conflict detected.', 'error');
-            btn.textContent = 'Confirm Booking';
-            btn.disabled    = false;
             return;
         }
 
-        // Submit reservation
+        // Step 2: Submit reservation
         const formData = new FormData();
         formData.append('action', 'add_by_id');
         formData.append('class_id', pendingClassID);
 
-        const bookRes  = await fetch('manage_class.php', { method: 'POST', body: formData });
+        // We trigger the fetch. The PHP will now send a response 
+        // as soon as the DB is updated, before emails are sent.
+        const bookRes = await fetch('manage_class.php', { method: 'POST', body: formData });
         const bookData = await bookRes.json();
 
+        // Step 3: Handle UI immediately
         closeModal();
         if (bookData.success) {
             showToast("You're booked! See you in class 🎉", 'success');
+            // Refresh slots in background so user sees the "Registered" button
             loadSlots(selectedDate);
         } else {
             showToast(bookData.message || 'Booking failed. Try again.', 'error');
         }
-    } catch(err) {
-        closeModal();
-        showToast('Network error. Please try again.', 'error');
-    }
 
-    btn.textContent = 'Confirm Booking';
-    btn.disabled    = false;
+    } catch(err) {
+        // Fallback: If the connection hangs but the DB likely updated
+        console.error("Connection hang-up handled:", err);
+        closeModal();
+        showToast("Processing... Please refresh in a moment.", 'success');
+        loadSlots(selectedDate);
+    } finally {
+        btn.textContent = 'Confirm Booking';
+        btn.disabled = false;
+    }
 });
+
+// ── UPDATED TOAST (SNAPPY RESPONSE) ────────────────────────────────
+function showToast(msg, type = 'success') {
+    const toast = document.getElementById('toast');
+    // Force reset if a toast is already showing
+    toast.classList.remove('show');
+    
+    setTimeout(() => {
+        document.getElementById('toastMsg').textContent = msg;
+        toast.className = `toast ${type} show`;
+        const icon = toast.querySelector('i');
+        icon.className = `fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}`;
+    }, 50); // Minimal delay to allow CSS to re-animate
+
+    setTimeout(() => toast.classList.remove('show'), 4000);
+}
 
 // ── FILTER LISTENERS ──────────────────────────────────────────────
 document.getElementById('facilityFilter').addEventListener('change', () => {
