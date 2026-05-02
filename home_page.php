@@ -1,6 +1,6 @@
 
 <?php
-session_start();
+require_once 'session_config.php';
 $userID = isset($_SESSION['user_id']) ? $_SESSION['user_id'] : null;
 ?>
 <!DOCTYPE html>
