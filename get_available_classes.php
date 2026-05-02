@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-session_start();
+require_once 'session_config.php';
 
 // Load .env
 $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
