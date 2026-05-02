@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once 'session_config.php'; // This replaces your old session_start()
+
 include 'auth.php';
 require_user_ids();
 
