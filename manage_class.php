@@ -4,6 +4,8 @@ mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
+require_once __DIR__ . '/gamification.php';
+
 function sendAlert($type, $message) {
     $_SESSION['alert'] = ["type" => $type, "message" => $message];
     header("Location: inventory_page.php");
@@ -13,6 +15,12 @@ function sendAlert($type, $message) {
 function sendJson($success, $message) {
     header('Content-Type: application/json');
     echo json_encode(['success' => $success, 'message' => $message]);
+    exit();
+}
+
+function sendJsonPayload(array $payload): void {
+    header('Content-Type: application/json');
+    echo json_encode($payload);
     exit();
 }
 
@@ -140,10 +148,13 @@ try {
 
     $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
     $conn = new mysqli($env['DB_HOST'], $env['DB_USER'], $env['DB_PASS'], $env['DB_NAME']);
+    ensureGamificationSchema($conn);
 
     // ── DROP ───────────────────────────────────────────────────
     if ($action === 'drop' && $classId) {
         $reason = trim($_POST['cancel_reason'] ?? '');
+        $isJson = strpos($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json') !== false
+            || strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest';
         $updateStmt = $conn->prepare("UPDATE Reservations SET Status = 'deactivated', Cancel_Reason = ?, Cancelled_By_UserID = ?, Cancelled_At = NOW() WHERE UserID = ? AND ClassID = ? AND Status = 'active'");
         $updateStmt->bind_param("siii", $reason, $userId, $userId, $classId);
 
@@ -158,13 +169,35 @@ try {
             if (!empty($env['N8N_WEBHOOK_STAFF_USER_CANCEL'])) {
                 notifyStaffCancellation($conn, (int)$classId, $reason, $studentName, $env['N8N_WEBHOOK_STAFF_USER_CANCEL']);
             }
+            if ($isJson) {
+                $encouragements = [
+                    'No problem. Your calendar just got lighter.',
+                    'Dropped cleanly. You can jump back in whenever you are ready.',
+                    'Reservation released. More room for your next best workout.'
+                ];
+                $response = [
+                    'success' => true,
+                    'message' => 'Cancelled successfully.',
+                    'reaction' => $encouragements[array_rand($encouragements)],
+                    'gamification' => buildGamificationPayload($conn, (int) $userId)
+                ];
+                sendJsonPayload($response);
+            }
             sendAlert("success", "Cancelled successfully.");
         } else {
+            if ($isJson) {
+                sendJsonPayload([
+                    'success' => false,
+                    'message' => 'Could not cancel.',
+                    'reaction' => 'That class could not be dropped right now. Refresh and try once more.'
+                ]);
+            }
             sendAlert("error", "Could not cancel.");
         }
 
     // ── ADD (Optimized: Success First / Background Tasks) ──────
     } elseif ($action === 'add' || $action === 'add_by_id') {
+        $preRegistrationProgress = getUserBadgeProgress($conn, (int) $userId);
         
         // If ClassID is missing, try to find it using the search criteria
         if (!$classId && isset($_POST['className'], $_POST['facility'], $_POST['classDate'])) {
@@ -208,9 +241,26 @@ try {
         $insertStmt->execute();
         $insertStmt->close();
 
+        $gamification = buildGamificationPayload($conn, (int) $userId);
+        $previousUnlockedKeys = array_map(static function (array $badge): string {
+            return $badge['key'];
+        }, array_filter($preRegistrationProgress['badges'], static function (array $badge): bool {
+            return !empty($badge['unlocked']);
+        }));
+        $newlyUnlocked = array_values(array_filter($gamification['badges'], static function (array $badge) use ($previousUnlockedKeys): bool {
+            return !empty($badge['unlocked']) && !in_array($badge['key'], $previousUnlockedKeys, true);
+        }));
+        $gamification['headline_badge'] = $newlyUnlocked ? $newlyUnlocked[0] : null;
+
         // Step 2: Immediate Success Response
-        $isJson = ($_SERVER['HTTP_ACCEPT'] === 'application/json' || (isset($_POST['action']) && $_POST['action'] === 'add'));
-        $output = $isJson ? json_encode(['success' => true, 'message' => 'Successfully registered!']) : "";
+        $isJson = strpos($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json') !== false
+            || (isset($_POST['action']) && $_POST['action'] === 'add');
+        $output = $isJson ? json_encode([
+            'success' => true,
+            'message' => 'Successfully registered!',
+            'reaction' => 'Locked in. Your next class is officially on the calendar.',
+            'gamification' => $gamification
+        ]) : "";
 
         if (!$isJson) {
             $_SESSION['alert'] = ["type" => "success", "message" => "Successfully registered!"];

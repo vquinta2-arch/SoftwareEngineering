@@ -83,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <title>Registration Form</title>
   <link rel="stylesheet" href="register.css">
 </head>
-<body>
+<body data-celebrate-signup="<?php echo !empty($success_message) ? 'true' : 'false'; ?>">
 
   <div class="container">
     <div class="logo"> <a href="home_page.php">FitAustin</a></div>
@@ -94,11 +94,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php endif; ?>
 
     <?php if (!empty($success_message) || isset($_SESSION['user_id'])): ?>
-      <p style="color: green; font-size: 14px;">
-        <?php echo htmlspecialchars($success_message ?: '✅ You are already logged in.'); ?>
-      </p>
-      <a href="profile_dual.php">Go to your profile</a><br>
-      <a href="logout.php">Logout</a>
+      <div id="signupSuccessPanel" class="success-panel">
+        <p style="color: green; font-size: 14px;">
+          <?php echo htmlspecialchars($success_message ?: '✅ You are already logged in.'); ?>
+        </p>
+        <p class="success-subtitle">Fresh account, fresh momentum. Head to your dashboard and set your first monthly goal.</p>
+        <a href="profile_dual.php">Go to your profile</a><br>
+        <a href="logout.php">Logout</a>
+      </div>
     <?php else: ?>
       <form id="registerForm" action="registration.php" method="POST"> 
         <label for="firstName">First Name</label>

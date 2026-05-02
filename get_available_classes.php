@@ -49,7 +49,7 @@ if (isset($_GET['month'])) {
           AND c.Status = 'active'
           AND f.Status = 'active'
           $facilityClause
-        ORDER BY c.Class_Date ASC
+        ORDER BY class_date ASC
     ";
 
     $stmt = $conn->prepare($sql);
