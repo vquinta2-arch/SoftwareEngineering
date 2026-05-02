@@ -4,6 +4,9 @@
  * Include at the top of <body> on every page.
  * Detects login state and role to show appropriate links.
  */
+
+require_once 'session_congif.php';
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
