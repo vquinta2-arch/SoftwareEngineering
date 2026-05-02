@@ -1,5 +1,7 @@
 <?php
 
+require_once 'session_config.php';
+
 function ensureGamificationSchema(mysqli $conn): void {
     $requiredUserColumns = [
         'Monthly_Attendance_Goal' => 'INT NOT NULL DEFAULT 8'
