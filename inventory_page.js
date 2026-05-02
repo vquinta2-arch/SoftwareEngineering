@@ -198,7 +198,7 @@ async function loadReservations() {
 
         reservedContainer.innerHTML = reserved.length === 0 ? '<p class="empty-state">No reservations yet.</p>' : 
             reserved.slice(0, 3).map(item => createClassItemMarkup(item, true)).join('') + 
-            '<a href="#" class="btn btn-primary view-all-link"><i class="fas fa-eye"></i> View All My Reservations</a>';
+            '<a href="profile_dual.php" class="btn btn-primary view-all-link"><i class="fas fa-eye"></i> View All My Reservations</a>';
 
         availableContainer.innerHTML = available.length === 0 ? '<p class="empty-state">No new classes available.</p>' :
             available.map(item => createClassItemMarkup(item, false)).join('');
