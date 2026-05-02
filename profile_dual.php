@@ -65,6 +65,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     $bio = htmlspecialchars(strip_tags($bio), ENT_QUOTES, 'UTF-8');
     
     $newPhotoPath = null;
+    $photoUploadAttempted = isset($_FILES['profile_photo']) && ($_FILES['profile_photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+    $photoUploadFailed = false;
     if (isset($_FILES['profile_photo']) && $_FILES['profile_photo']['error'] === UPLOAD_ERR_OK) {
         $uploadDirRelative = 'uploads/profile_photos';
         $uploadDirAbsolute = __DIR__ . '/' . $uploadDirRelative;
@@ -88,9 +90,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
 
                 if (!move_uploaded_file($_FILES['profile_photo']['tmp_name'], $destinationPath)) {
                     $newPhotoPath = null;
+                    $photoUploadFailed = true;
                 }
+            } else {
+                $photoUploadFailed = true;
             }
+        } else {
+            $photoUploadFailed = true;
         }
+    } elseif ($photoUploadAttempted) {
+        $photoUploadFailed = true;
     }
 
     if ($newPhotoPath) {
@@ -102,7 +111,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     }
     $stmt->execute();
     $stmt->close();
-    header('Location: profile_dual.php?status=profile_updated');
+    $status = $photoUploadAttempted && $photoUploadFailed ? 'profile_photo_failed' : 'profile_updated';
+    header('Location: profile_dual.php?status=' . $status);
     exit;
 }
 
@@ -168,21 +178,15 @@ $totalCompleted = $countStmt->get_result()->fetch_assoc()['cnt'];
 $countStmt->close();
 
 $badgeProgress = getUserBadgeProgress($conn, $userId);
-$monthlyStats = $badgeProgress['monthly'];
-$badges = $badgeProgress['badges'];
+$progressSummary = getUserProgressSummary($conn, $userId);
+$monthlyStats = $progressSummary['monthly'];
+$badges = $progressSummary['badges'];
 $upcomingTotal = count($todayClasses) + count($futureClasses);
-$badgeCount = $badgeProgress['unlocked_count'];
-$xpTotal = ($totalCompleted * 10) + ($upcomingTotal * 5) + ($badgeCount * 15);
-$level = max(1, (int) floor($xpTotal / 120) + 1);
-$streakDays = max(0, min(7, $monthlyStats['completed']));
-
-if ($xpTotal >= 360) {
-    $rankLabel = 'Gold';
-} elseif ($xpTotal >= 180) {
-    $rankLabel = 'Silver';
-} else {
-    $rankLabel = 'Bronze';
-}
+$badgeCount = $progressSummary['badge_count'];
+$xpTotal = $progressSummary['xp_total'];
+$level = $progressSummary['level'];
+$streakDays = $progressSummary['current_streak'];
+$rankLabel = $progressSummary['rank_label'];
 
 $badgeThemes = [
     'first_class' => ['emoji' => '🌱', 'tone' => 'mint', 'tag' => 'Starter', 'mascot' => '🐰', 'ribbon' => 'Tiny Bloom', 'spark' => '💚'],
@@ -246,9 +250,10 @@ $conn->close();
                 <div class="profile-hero-row">
                     <div class="profile-avatar-wrap profile-avatar-demo-wrap">
                         <?php if ($profilePhotoUrl): ?>
-                            <img src="<?php echo htmlspecialchars($profilePhotoUrl); ?>" alt="Profile" class="profile-avatar">
+                            <img src="<?php echo htmlspecialchars($profilePhotoUrl); ?>" alt="Profile" class="profile-avatar" id="profileAvatarPreview">
                         <?php else: ?>
-                            <div class="profile-avatar-fallback profile-avatar-demo"><?php echo $initials; ?></div>
+                            <img src="" alt="Profile" class="profile-avatar is-hidden" id="profileAvatarPreview">
+                            <div class="profile-avatar-fallback profile-avatar-demo" id="profileAvatarFallback"><?php echo $initials; ?></div>
                         <?php endif; ?>
                     </div>
                     <div class="profile-hero-copy">
@@ -291,7 +296,8 @@ $conn->close();
 
                 <form method="POST" enctype="multipart/form-data" class="profile-edit-form">
                     <label for="profile_photo" class="btn btn-secondary btn-upload-photo"><i class="fas fa-camera"></i> Change Photo</label>
-                    <input type="file" id="profile_photo" name="profile_photo" hidden>
+                    <input type="file" id="profile_photo" name="profile_photo" class="file-input-hidden" accept="image/png,image/jpeg,image/gif,image/webp">
+                    <p class="photo-file-name" id="photoFileName">PNG, JPG, GIF, or WebP</p>
                     <textarea name="profile_bio" maxlength="500" class="bio-textarea"><?php echo htmlspecialchars($user['Profile_Bio'] ?? ''); ?></textarea>
                     <button type="submit" name="update_profile" class="btn btn-primary"><i class="fas fa-save"></i> Save Profile</button>
                 </form>
@@ -511,6 +517,9 @@ $conn->close();
             if (status === 'profile_updated') {
                 banner.textContent = "Profile Updated Successfully";
                 banner.className = "status-banner is-visible is-success";
+            } else if (status === 'profile_photo_failed') {
+                banner.textContent = "Profile saved, but the photo upload failed. Try a PNG, JPG, GIF, or WebP image.";
+                banner.className = "status-banner is-visible is-error";
             } else if (status === 'goal_updated') {
                 banner.textContent = "Monthly attendance goal updated.";
                 banner.className = "status-banner is-visible is-success";
@@ -520,6 +529,39 @@ $conn->close();
             }
             
             setTimeout(() => banner.classList.remove('is-visible'), 3000);
+        }
+
+        const photoInput = document.getElementById('profile_photo');
+        const photoFileName = document.getElementById('photoFileName');
+        const photoPreview = document.getElementById('profileAvatarPreview');
+        const photoFallback = document.getElementById('profileAvatarFallback');
+
+        if (photoInput) {
+            photoInput.addEventListener('change', () => {
+                const file = photoInput.files && photoInput.files[0];
+                if (!file) {
+                    if (photoFileName) {
+                        photoFileName.textContent = 'PNG, JPG, GIF, or WebP';
+                    }
+                    return;
+                }
+
+                if (photoFileName) {
+                    photoFileName.textContent = file.name;
+                }
+
+                if (!file.type.startsWith('image/') || !photoPreview) {
+                    return;
+                }
+
+                const objectUrl = URL.createObjectURL(file);
+                photoPreview.src = objectUrl;
+                photoPreview.classList.remove('is-hidden');
+                if (photoFallback) {
+                    photoFallback.classList.add('is-hidden');
+                }
+                photoPreview.onload = () => URL.revokeObjectURL(objectUrl);
+            });
         }
     </script>
 </body>

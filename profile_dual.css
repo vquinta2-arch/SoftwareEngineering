@@ -231,6 +231,11 @@ body {
     border: 3px solid rgba(255,255,255,0.5);
 }
 
+.profile-avatar.is-hidden,
+.profile-avatar-fallback.is-hidden {
+    display: none;
+}
+
 .profile-avatar-fallback {
     width: 72px;
     height: 72px;
@@ -338,7 +343,11 @@ body {
     cursor: pointer;
     transition: all 0.3s;
     text-decoration: none;
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
     font-family: 'Poppins', sans-serif;
 }
 
