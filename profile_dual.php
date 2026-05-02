@@ -9,6 +9,7 @@ if (!isset($_SESSION['user_id'])) {
 
 // Include auth helpers
 include 'auth.php';
+require_once __DIR__ . '/gamification.php';
 
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
@@ -26,6 +27,8 @@ $conn = new mysqli($env['DB_HOST'], $env['DB_USER'], $env['DB_PASS'], $env['DB_N
 if ($conn->connect_error) {
     die("DB Connection failed: " . $conn->connect_error);
 }
+
+ensureGamificationSchema($conn);
 
 // ─────────────────────────────────────────
 // AUTHENTICATION & ROLE CHECKS
@@ -88,6 +91,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     exit;
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_goal'])) {
+    $goal = max(1, min(31, (int) ($_POST['monthly_attendance_goal'] ?? 8)));
+    $goalStmt = $conn->prepare("UPDATE Users SET Monthly_Attendance_Goal = ? WHERE UserID = ?");
+    $goalStmt->bind_param("ii", $goal, $userId);
+    $goalStmt->execute();
+    $goalStmt->close();
+
+    header('Location: profile_dual.php?status=goal_updated');
+    exit;
+}
+
 // Get user info
 $userStmt = $conn->prepare("SELECT First_Name, Last_Name, Email, Profile_Bio, Profile_Photo_Path FROM Users WHERE UserID = ?");
 $userStmt->bind_param("i", $userId);
@@ -129,6 +143,10 @@ $countStmt->bind_param("i", $userId);
 $countStmt->execute();
 $totalCompleted = $countStmt->get_result()->fetch_assoc()['cnt'];
 $countStmt->close();
+
+$badgeProgress = getUserBadgeProgress($conn, $userId);
+$monthlyStats = $badgeProgress['monthly'];
+$badges = $badgeProgress['badges'];
 
 // Handle Rating Submission from Dashboard
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['rate_class_dashboard'])) {
@@ -224,6 +242,51 @@ $conn->close();
                     <a href="view_history.php" style="font-size: 0.7rem; color: var(--accent-blue); text-decoration: none;">View History</a>
                 </div>
             </div>
+
+            <div class="goal-card">
+                <div class="goal-card-header">
+                    <div>
+                        <p class="goal-eyebrow"><?php echo htmlspecialchars($monthlyStats['month_label']); ?> Goal</p>
+                        <h2><?php echo $monthlyStats['completed']; ?> / <?php echo $monthlyStats['goal']; ?> classes</h2>
+                    </div>
+                    <span class="goal-pill <?php echo $monthlyStats['goal_met'] ? 'is-complete' : ''; ?>">
+                        <?php echo $monthlyStats['goal_met'] ? 'Goal Met' : $monthlyStats['remaining'] . ' left'; ?>
+                    </span>
+                </div>
+                <div class="goal-progress" aria-hidden="true"><span style="width: <?php echo $monthlyStats['percent']; ?>%"></span></div>
+                <p class="goal-caption">
+                    <?php if ($monthlyStats['goal_met']): ?>
+                        Strong month. You already cleared your attendance target.
+                    <?php else: ?>
+                        Keep the rhythm going. Every completed class moves the bar.
+                    <?php endif; ?>
+                </p>
+                <form method="POST" class="goal-form">
+                    <label for="monthly_attendance_goal">Set monthly target</label>
+                    <div class="goal-form-row">
+                        <input type="number" id="monthly_attendance_goal" name="monthly_attendance_goal" min="1" max="31" value="<?php echo $monthlyStats['goal']; ?>" required>
+                        <button type="submit" name="update_goal" class="btn btn-primary">Update</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="badge-summary-card">
+                <div class="badge-summary-header">
+                    <h2><i class="fas fa-award"></i> Achievement Wall</h2>
+                    <span><?php echo $badgeProgress['unlocked_count']; ?> / <?php echo $badgeProgress['total_count']; ?> unlocked</span>
+                </div>
+                <div class="mini-badges">
+                    <?php foreach ($badges as $badge): ?>
+                        <div class="mini-badge <?php echo $badge['unlocked'] ? 'is-unlocked' : ''; ?>">
+                            <i class="fas <?php echo htmlspecialchars($badge['icon']); ?>"></i>
+                            <div>
+                                <strong><?php echo htmlspecialchars($badge['label']); ?></strong>
+                                <p><?php echo htmlspecialchars($badge['progress_text']); ?></p>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
         </div>
 
         <div class="right-panel">
@@ -246,6 +309,27 @@ $conn->close();
                         <p><?php echo $c['formatted_date']; ?> at <?php echo $c['formatted_time']; ?></p>
                     </div>
                 <?php endforeach; ?>
+            </div>
+
+            <div class="panel-section achievements-panel">
+                <div class="achievement-header">
+                    <h2><i class="fas fa-medal"></i> Badges & Milestones</h2>
+                    <p>Progress markers that react to how often you show up.</p>
+                </div>
+                <div class="achievement-grid">
+                    <?php foreach ($badges as $badge): ?>
+                        <article class="achievement-card <?php echo $badge['unlocked'] ? 'is-unlocked' : ''; ?>">
+                            <div class="achievement-icon">
+                                <i class="fas <?php echo htmlspecialchars($badge['icon']); ?>"></i>
+                            </div>
+                            <div>
+                                <h3><?php echo htmlspecialchars($badge['label']); ?></h3>
+                                <p><?php echo htmlspecialchars($badge['description']); ?></p>
+                                <span><?php echo htmlspecialchars($badge['progress_text']); ?></span>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
             </div>
 
             <!-- Class History Section -->
@@ -308,6 +392,9 @@ $conn->close();
             
             if (status === 'profile_updated') {
                 banner.textContent = "Profile Updated Successfully";
+                banner.className = "status-banner is-visible is-success";
+            } else if (status === 'goal_updated') {
+                banner.textContent = "Monthly attendance goal updated.";
                 banner.className = "status-banner is-visible is-success";
             } else if (status === 'rated') {
                 banner.textContent = "Rating submitted successfully!";

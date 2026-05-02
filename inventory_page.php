@@ -63,6 +63,8 @@ if (isset($_SESSION['alert'])) {
             </div>
         </div>
 
+        <div id="experienceFeedback" class="experience-feedback" aria-live="polite"></div>
+
         <div class="grid">
             <div class="card">
                 <h2><i class="fas fa-plus-circle"></i> Quick Actions</h2>
