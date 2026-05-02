@@ -147,6 +147,14 @@ $countStmt->close();
 $badgeProgress = getUserBadgeProgress($conn, $userId);
 $monthlyStats = $badgeProgress['monthly'];
 $badges = $badgeProgress['badges'];
+$badgeThemes = [
+    'first_class' => ['emoji' => '🌱', 'tone' => 'mint', 'tag' => 'Starter', 'mascot' => '🐰', 'ribbon' => 'Tiny Bloom', 'spark' => '💚'],
+    'momentum' => ['emoji' => '⚡', 'tone' => 'sky', 'tag' => 'Energy', 'mascot' => '🐱', 'ribbon' => 'Zoom Mode', 'spark' => '💙'],
+    'goal_crusher' => ['emoji' => '🏆', 'tone' => 'sun', 'tag' => 'Goal', 'mascot' => '🐻', 'ribbon' => 'Gold Cup', 'spark' => '💛'],
+    'regular' => ['emoji' => '🔥', 'tone' => 'peach', 'tag' => 'Streak', 'mascot' => '🦊', 'ribbon' => 'Hot Steps', 'spark' => '🧡'],
+    'stacked_schedule' => ['emoji' => '🗓️', 'tone' => 'berry', 'tag' => 'Planner', 'mascot' => '🐼', 'ribbon' => 'Booked Up', 'spark' => '💜'],
+    'crowd_favorite' => ['emoji' => '⭐', 'tone' => 'gold', 'tag' => 'Rated', 'mascot' => '🦄', 'ribbon' => 'Sparkle Win', 'spark' => '🩷']
+];
 
 // Handle Rating Submission from Dashboard
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['rate_class_dashboard'])) {
@@ -185,7 +193,7 @@ $conn->close();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - FitAustin</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="profile_dual.css">
 </head>
@@ -277,10 +285,14 @@ $conn->close();
                 </div>
                 <div class="mini-badges">
                     <?php foreach ($badges as $badge): ?>
-                        <div class="mini-badge <?php echo $badge['unlocked'] ? 'is-unlocked' : ''; ?>">
-                            <i class="fas <?php echo htmlspecialchars($badge['icon']); ?>"></i>
+                        <?php $theme = $badgeThemes[$badge['key']] ?? ['emoji' => '✨', 'tone' => 'mint', 'tag' => 'Badge']; ?>
+                        <div class="mini-badge tone-<?php echo htmlspecialchars($theme['tone']); ?> <?php echo $badge['unlocked'] ? 'is-unlocked' : ''; ?>">
+                            <div class="mini-badge-pixel-corner"></div>
+                            <div class="mini-badge-sticker"><?php echo htmlspecialchars($theme['emoji']); ?></div>
                             <div>
                                 <strong><?php echo htmlspecialchars($badge['label']); ?></strong>
+                                <span class="mini-badge-tag"><?php echo htmlspecialchars($theme['tag']); ?></span>
+                                <span class="mini-badge-ribbon"><?php echo htmlspecialchars($theme['ribbon']); ?></span>
                                 <p><?php echo htmlspecialchars($badge['progress_text']); ?></p>
                             </div>
                         </div>
@@ -318,14 +330,36 @@ $conn->close();
                 </div>
                 <div class="achievement-grid">
                     <?php foreach ($badges as $badge): ?>
-                        <article class="achievement-card <?php echo $badge['unlocked'] ? 'is-unlocked' : ''; ?>">
-                            <div class="achievement-icon">
-                                <i class="fas <?php echo htmlspecialchars($badge['icon']); ?>"></i>
+                        <?php $theme = $badgeThemes[$badge['key']] ?? ['emoji' => '✨', 'tone' => 'mint', 'tag' => 'Badge']; ?>
+                        <article class="achievement-card tone-<?php echo htmlspecialchars($theme['tone']); ?> <?php echo $badge['unlocked'] ? 'is-unlocked' : 'is-locked'; ?>">
+                            <div class="achievement-pixel-frame"></div>
+                            <div class="achievement-sparkle"><?php echo $badge['unlocked'] ? '✨' : '💭'; ?></div>
+                            <div class="achievement-heart"><?php echo htmlspecialchars($theme['spark']); ?></div>
+                            <div class="achievement-icon-wrap">
+                                <div class="achievement-mascot"><?php echo htmlspecialchars($theme['mascot']); ?></div>
+                                <div class="achievement-icon-badge"><?php echo htmlspecialchars($theme['emoji']); ?></div>
+                                <div class="achievement-icon">
+                                    <i class="fas <?php echo htmlspecialchars($badge['icon']); ?>"></i>
+                                </div>
                             </div>
-                            <div>
+                            <div class="achievement-copy">
+                                <div class="achievement-topline">
+                                    <span class="achievement-tag"><?php echo htmlspecialchars($theme['tag']); ?></span>
+                                    <span class="achievement-state <?php echo $badge['unlocked'] ? 'is-unlocked' : 'is-locked'; ?>">
+                                        <?php echo $badge['unlocked'] ? 'Unlocked' : 'In Progress'; ?>
+                                    </span>
+                                </div>
+                                <div class="achievement-ribbon"><?php echo htmlspecialchars($theme['ribbon']); ?></div>
                                 <h3><?php echo htmlspecialchars($badge['label']); ?></h3>
                                 <p><?php echo htmlspecialchars($badge['description']); ?></p>
-                                <span><?php echo htmlspecialchars($badge['progress_text']); ?></span>
+                                <div class="achievement-footer">
+                                    <div class="achievement-sport-icons" aria-hidden="true">
+                                        <span>🏃</span>
+                                        <span>💪</span>
+                                        <span>🎀</span>
+                                    </div>
+                                    <span class="achievement-progress-text"><?php echo htmlspecialchars($badge['progress_text']); ?></span>
+                                </div>
                             </div>
                         </article>
                     <?php endforeach; ?>
