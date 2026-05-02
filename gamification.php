@@ -1,5 +1,7 @@
 <?php
 
+require_once 'session_config.php';
+
 const FITAUSTIN_XP_PER_COMPLETED_CLASS = 25;
 const FITAUSTIN_XP_PER_STREAK_DAY = 5;
 

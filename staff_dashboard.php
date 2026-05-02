@@ -10,7 +10,8 @@
  * Sprint Feature: Staff Management (20 points)
  */
 
-session_start();
+require_once 'session_config.php';
+
 include 'auth.php';
 
 // Require authenticated user; redirect to login if not signed in

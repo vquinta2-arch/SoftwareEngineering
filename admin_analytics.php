@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once 'session_config.php'; // This replaces your old session_start()
+
 include 'auth.php';
 require_user_ids();
 
@@ -9,12 +10,20 @@ if (!$env) die('Failed to load .env');
 $conn = new mysqli($env['DB_HOST'], $env['DB_USER'], $env['DB_PASS'], $env['DB_NAME']);
 if ($conn->connect_error) die('DB Connection failed: ' . $conn->connect_error);
 
-// ─── Helper ──────────────────────────────────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 function q(mysqli $conn, string $sql): int {
     $r = $conn->query($sql);
     if (!$r) return 0;
     $row = $r->fetch_assoc();
     return (int)($row['cnt'] ?? 0);
+}
+
+function qf(mysqli $conn, string $sql): ?float {
+    $r = $conn->query($sql);
+    if (!$r) return null;
+    $row = $r->fetch_assoc();
+    $val = $row['val'] ?? null;
+    return $val !== null ? round((float)$val, 1) : null;
 }
 
 // ─── All-time metrics ────────────────────────────────────────────────────────
@@ -141,6 +150,45 @@ $cancelByStaff = q($conn,
 // By user: everything else (self-cancellation or NULL cancelled_by)
 $cancelByUser = max(0, $cancellationsThisMonth - $cancelByAdmin - $cancelByStaff);
 
+// ─── Rating metrics ──────────────────────────────────────────────────────────
+$allTimeAvgRating = qf($conn,
+    "SELECT AVG(Rating) AS val FROM Reservation_History WHERE Rating IS NOT NULL");
+
+$monthlyAvgRating = qf($conn,
+    "SELECT AVG(Rating) AS val
+     FROM   Reservation_History
+     WHERE  Rating IS NOT NULL
+     AND    MONTH(Class_Date) = MONTH(CURDATE())
+     AND    YEAR(Class_Date)  = YEAR(CURDATE())");
+
+$highestRated = null;
+$r = $conn->query(
+    "SELECT rh.Class_Title, rh.Rating, rh.Class_Date,
+            CONCAT(u.First_Name, ' ', u.Last_Name) AS user_name
+     FROM   Reservation_History rh
+     JOIN   Users u ON rh.UserID = u.UserID
+     WHERE  rh.Rating IS NOT NULL
+     AND    MONTH(rh.Class_Date) = MONTH(CURDATE())
+     AND    YEAR(rh.Class_Date)  = YEAR(CURDATE())
+     ORDER  BY rh.Rating DESC, rh.Class_Date DESC
+     LIMIT  1"
+);
+if ($r) $highestRated = $r->fetch_assoc();
+
+$lowestRated = null;
+$r = $conn->query(
+    "SELECT rh.Class_Title, rh.Rating, rh.Class_Date,
+            CONCAT(u.First_Name, ' ', u.Last_Name) AS user_name
+     FROM   Reservation_History rh
+     JOIN   Users u ON rh.UserID = u.UserID
+     WHERE  rh.Rating IS NOT NULL
+     AND    MONTH(rh.Class_Date) = MONTH(CURDATE())
+     AND    YEAR(rh.Class_Date)  = YEAR(CURDATE())
+     ORDER  BY rh.Rating ASC, rh.Class_Date DESC
+     LIMIT  1"
+);
+if ($r) $lowestRated = $r->fetch_assoc();
+
 $conn->close();
 
 // ─── Current month label ─────────────────────────────────────────────────────
@@ -165,6 +213,7 @@ $monthLabel = date('F Y');
             --orange:   #fb923c;
             --red:      #ef4444;
             --purple:   #a78bfa;
+            --yellow:   #fbbf24;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -250,6 +299,34 @@ $monthLabel = date('F Y');
         .color-orange { color: var(--orange); }
         .color-red    { color: var(--red); }
         .color-purple { color: var(--purple); }
+        .color-yellow { color: var(--yellow); }
+
+        /* ── Rating stars ── */
+        .star-display { color: var(--yellow); font-size: 1.1rem; letter-spacing: 1px; }
+        .rating-detail-card {
+            background: rgba(12,36,56,0.82);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 18px 20px;
+        }
+        .rating-detail-card .card-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 10px;
+        }
+        .rating-detail-card .class-name {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .rating-detail-card .class-meta {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
 
         /* ── Ranked list ── */
         .rank-block {
@@ -501,6 +578,66 @@ $monthLabel = date('F Y');
                 <div class="legend-item"><span class="legend-dot" style="background:var(--red)"></span>Admin</div>
             </div>
         </div>
+    </div>
+
+    <!-- ── Ratings ── -->
+    <p class="section-title">User Ratings</p>
+
+    <!-- Average rating stat cards -->
+    <div class="stat-grid cols-2" style="margin-bottom:14px;">
+        <div class="stat-card">
+            <div class="value color-yellow">
+                <?php echo $allTimeAvgRating !== null ? number_format($allTimeAvgRating, 1) : '—'; ?>
+                <?php if ($allTimeAvgRating !== null): ?><span style="font-size:1.2rem;">★</span><?php endif; ?>
+            </div>
+            <div class="label">All-Time Average Rating</div>
+        </div>
+        <div class="stat-card">
+            <div class="value color-yellow">
+                <?php echo $monthlyAvgRating !== null ? number_format($monthlyAvgRating, 1) : '—'; ?>
+                <?php if ($monthlyAvgRating !== null): ?><span style="font-size:1.2rem;">★</span><?php endif; ?>
+            </div>
+            <div class="label">Monthly Average Rating — <?php echo htmlspecialchars($monthLabel); ?></div>
+        </div>
+    </div>
+
+    <!-- Highest / Lowest rated reservation this month -->
+    <div class="stat-grid cols-2">
+
+        <?php
+        function renderRatingStars(int $rating): string {
+            return str_repeat('★', $rating) . str_repeat('☆', 5 - $rating);
+        }
+        ?>
+
+        <div class="rating-detail-card">
+            <div class="card-label" style="color: var(--green);">&#9650; Highest Rated — This Month</div>
+            <?php if ($highestRated): ?>
+                <div class="class-name"><?php echo htmlspecialchars($highestRated['Class_Title']); ?></div>
+                <div class="class-meta">
+                    <?php echo htmlspecialchars($highestRated['user_name']); ?> &middot;
+                    <?php echo date('M d, Y', strtotime($highestRated['Class_Date'])); ?>
+                </div>
+                <div class="star-display"><?php echo renderRatingStars((int)$highestRated['Rating']); ?></div>
+            <?php else: ?>
+                <p style="color:var(--muted); font-size:0.85rem; font-style:italic;">No rated reservations this month.</p>
+            <?php endif; ?>
+        </div>
+
+        <div class="rating-detail-card">
+            <div class="card-label" style="color: var(--red);">&#9660; Lowest Rated — This Month</div>
+            <?php if ($lowestRated): ?>
+                <div class="class-name"><?php echo htmlspecialchars($lowestRated['Class_Title']); ?></div>
+                <div class="class-meta">
+                    <?php echo htmlspecialchars($lowestRated['user_name']); ?> &middot;
+                    <?php echo date('M d, Y', strtotime($lowestRated['Class_Date'])); ?>
+                </div>
+                <div class="star-display"><?php echo renderRatingStars((int)$lowestRated['Rating']); ?></div>
+            <?php else: ?>
+                <p style="color:var(--muted); font-size:0.85rem; font-style:italic;">No rated reservations this month.</p>
+            <?php endif; ?>
+        </div>
+
     </div>
 
 </div><!-- /analytics-body -->

@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once 'session_config.php';
 include 'auth.php';
 
 if (!isset($_SESSION['user_id'])) {

@@ -6,6 +6,8 @@
  * ─────────────────────────────────────────────────────────────────
  */
 
+require_once 'session_config.php';
+
 // ── Bootstrap ────────────────────────────────────────────────────
 $envPath = dirname(__DIR__, 2) . '/.env';
 $env = parse_ini_file($envPath);

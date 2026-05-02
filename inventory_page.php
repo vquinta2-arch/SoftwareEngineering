@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once 'session_config.php';
 
 // Require authenticated user; redirect to login if not signed in
 if (!isset($_SESSION['user_id'])) {

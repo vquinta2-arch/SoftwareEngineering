@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once 'session_config.php';
 
 // Require authenticated user
 if (!isset($_SESSION['user_id'])) {

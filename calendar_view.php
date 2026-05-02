@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once 'session_config.php';
 
 // Require authenticated user
 if (!isset($_SESSION['user_id'])) {
@@ -86,7 +86,8 @@ if (isset($_SESSION['alert'])) {
             color: var(--text);
         }
         .cal-day:hover:not(.empty):not(.past) { background: var(--surface2); border-color: var(--border); }
-        .cal-day.has-classes::after { content: ''; position: absolute; bottom: 4px; width: 5px; height: 5px; background: var(--accent); border-radius: 50%; }
+        .cal-day.has-classes { box-shadow: inset 0 0 0 1px rgba(91,79,207,.2); }
+        .cal-day.has-classes::after { content: ''; position: absolute; left: 50%; transform: translateX(-50%); bottom: 6px; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; }
         .cal-day.selected { background: var(--accent) !important; color: #ffffff !important; font-weight: 600; border-color: var(--accent); }
         .cal-day.today { border-color: var(--accent2); color: var(--accent); font-weight: 600; }
         .cal-day.past { color: var(--muted); cursor: default; opacity: .45; }
@@ -346,16 +347,20 @@ function renderCalendar() {
 async function markDaysWithClasses() {
     const facility = document.getElementById('facilityFilter').value;
     const monthStr = String(currentMonth + 1).padStart(2, '0');
+    document.querySelectorAll('.cal-day.has-classes').forEach(cell => cell.classList.remove('has-classes'));
+
     try {
         const res  = await fetch(`get_available_classes.php?month=${currentYear}-${monthStr}&facility=${encodeURIComponent(facility)}`);
         const data = await res.json();
-        if (data.success && data.dates) {
+        if (data.success && Array.isArray(data.dates)) {
             data.dates.forEach(date => {
                 const cell = document.querySelector(`.cal-day[data-date="${date}"]`);
                 if (cell) cell.classList.add('has-classes');
             });
         }
-    } catch(e) { /* silently skip */ }
+    } catch(e) {
+        console.warn('Unable to mark class days:', e);
+    }
 }
 
 document.getElementById('prevMonth').addEventListener('click', () => {

@@ -17,7 +17,7 @@
  *   5. Redirect with status message to staff_dashboard.php
  */
 
-session_start();
+require_once 'session_config.php';
 include 'auth.php';
 
 // Require authenticated user

@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once 'session_config.php';
 include 'auth.php';
 require_user_ids(); 
 

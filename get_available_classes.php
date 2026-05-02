@@ -1,6 +1,7 @@
 <?php
+require_once 'session_config.php';
+
 header('Content-Type: application/json');
-session_start();
 
 // Load .env
 $env = parse_ini_file(dirname(__DIR__, 2) . '/.env');
@@ -48,7 +49,7 @@ if (isset($_GET['month'])) {
           AND c.Status = 'active'
           AND f.Status = 'active'
           $facilityClause
-        ORDER BY c.Class_Date ASC
+        ORDER BY class_date ASC
     ";
 
     $stmt = $conn->prepare($sql);
