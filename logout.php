@@ -1,6 +1,6 @@
 <?php
 // logout.php - destroys session and redirects to login
-session_start();
+require_once 'session_config.php';
 
 // Only accept POST for logout where possible; allow GET as a fallback
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $_SERVER['REQUEST_METHOD'] !== 'GET') {
