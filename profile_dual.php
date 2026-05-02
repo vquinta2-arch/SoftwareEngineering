@@ -147,6 +147,20 @@ $countStmt->close();
 $badgeProgress = getUserBadgeProgress($conn, $userId);
 $monthlyStats = $badgeProgress['monthly'];
 $badges = $badgeProgress['badges'];
+$upcomingTotal = count($todayClasses) + count($futureClasses);
+$badgeCount = $badgeProgress['unlocked_count'];
+$xpTotal = ($totalCompleted * 10) + ($upcomingTotal * 5) + ($badgeCount * 15);
+$level = max(1, (int) floor($xpTotal / 120) + 1);
+$streakDays = max(0, min(7, $monthlyStats['completed']));
+
+if ($xpTotal >= 360) {
+    $rankLabel = 'Gold';
+} elseif ($xpTotal >= 180) {
+    $rankLabel = 'Silver';
+} else {
+    $rankLabel = 'Bronze';
+}
+
 $badgeThemes = [
     'first_class' => ['emoji' => '🌱', 'tone' => 'mint', 'tag' => 'Starter', 'mascot' => '🐰', 'ribbon' => 'Tiny Bloom', 'spark' => '💚'],
     'momentum' => ['emoji' => '⚡', 'tone' => 'sky', 'tag' => 'Energy', 'mascot' => '🐱', 'ribbon' => 'Zoom Mode', 'spark' => '💙'],
@@ -204,15 +218,53 @@ $conn->close();
     <div class="dashboard-wrapper">
         <div class="left-panel">
             <div class="profile-card">
-                <div class="profile-avatar-wrap">
-                    <?php if ($profilePhotoUrl): ?>
-                        <img src="<?php echo htmlspecialchars($profilePhotoUrl); ?>" alt="Profile" class="profile-avatar">
-                    <?php else: ?>
-                        <div class="profile-avatar-fallback"><?php echo $initials; ?></div>
-                    <?php endif; ?>
+                <div class="profile-card-frame frame-top-left"></div>
+                <div class="profile-card-frame frame-bottom-right"></div>
+                <div class="profile-hero-row">
+                    <div class="profile-avatar-wrap profile-avatar-demo-wrap">
+                        <?php if ($profilePhotoUrl): ?>
+                            <img src="<?php echo htmlspecialchars($profilePhotoUrl); ?>" alt="Profile" class="profile-avatar">
+                        <?php else: ?>
+                            <div class="profile-avatar-fallback profile-avatar-demo"><?php echo $initials; ?></div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="profile-hero-copy">
+                        <h1><?php echo htmlspecialchars($user['First_Name'] . ' ' . ($user['Last_Name'] ?? '')); ?></h1>
+                        <p class="profile-level-text">Level <?php echo $level; ?></p>
+                        <p><?php echo htmlspecialchars($user['Email']); ?></p>
+                    </div>
                 </div>
-                <h1><?php echo htmlspecialchars($user['First_Name']); ?> 👋</h1>
-                <p><?php echo htmlspecialchars($user['Email']); ?></p>
+
+                <div class="profile-power-grid">
+                    <div class="power-chip">
+                        <span class="power-chip-icon">✨</span>
+                        <div>
+                            <strong><?php echo $xpTotal; ?> XP</strong>
+                            <span>Total XP</span>
+                        </div>
+                    </div>
+                    <div class="power-chip">
+                        <span class="power-chip-icon">🥉</span>
+                        <div>
+                            <strong><?php echo htmlspecialchars($rankLabel); ?></strong>
+                            <span>Rank</span>
+                        </div>
+                    </div>
+                    <div class="power-chip">
+                        <span class="power-chip-icon">🎖️</span>
+                        <div>
+                            <strong><?php echo $badgeCount; ?> Badges</strong>
+                            <span>Unlocked</span>
+                        </div>
+                    </div>
+                    <div class="power-chip">
+                        <span class="power-chip-icon">🔥</span>
+                        <div>
+                            <strong><?php echo $streakDays; ?> Days</strong>
+                            <span>Streak</span>
+                        </div>
+                    </div>
+                </div>
 
                 <form method="POST" enctype="multipart/form-data" class="profile-edit-form">
                     <label for="profile_photo" class="btn btn-secondary btn-upload-photo"><i class="fas fa-camera"></i> Change Photo</label>
@@ -243,7 +295,7 @@ $conn->close();
             </div>
 
             <div class="stats-card">
-                <div class="stat"><h3><?php echo count($todayClasses) + count($futureClasses); ?></h3><p>Upcoming</p></div>
+                <div class="stat"><h3><?php echo $upcomingTotal; ?></h3><p>Upcoming</p></div>
                 <div class="stat">
                     <h3><?php echo $totalCompleted; ?></h3>
                     <p>Completed</p>
