@@ -297,6 +297,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'cancellations_csv') {
         <nav class="admin-nav">
             <button class="tab-btn active" onclick="openTab(event, 'analytics')">Dashboard & Analytics</button>
             <button class="tab-btn" onclick="openTab(event, 'assets')">Manage Assets</button>
+            <button class="tab-btn" onclick="openTab(event, 'classes')">All Classes</button>
             <button class="tab-btn" onclick="openTab(event, 'reservations')">All Reservations</button>
             <button class="tab-btn" onclick="openTab(event, 'users')">User Management</button>
             <button class="tab-btn" onclick="openTab(event, 'overrides')">System Overrides</button>
@@ -327,11 +328,18 @@ if (isset($_GET['export']) && $_GET['export'] === 'cancellations_csv') {
 
         <section id="assets" class="tab-content">
             <div class="glass-panel">
+                <h3>Manage Assets</h3>
+                <iframe src="admin_delete_assets.php" class="iframe-container"></iframe>
+            </div>
+        </section>
+
+        <section id="classes" class="tab-content">
+            <div class="glass-panel">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                    <h3>Asset Management</h3>
-                    <a href="create_class.php" class="login-btn" style="padding: 8px 16px; text-decoration:none;">+ Create New Asset</a>
+                    <h3>All Classes</h3>
+                    <a href="create_class.php" class="login-btn" style="padding: 8px 16px; text-decoration:none;">+ Create New Class</a>
                 </div>
-                <iframe src="inventory_page.php" class="iframe-container"></iframe>
+                <iframe src="view_all_classes.php" class="iframe-container"></iframe>
             </div>
         </section>
 
@@ -359,14 +367,16 @@ if (isset($_GET['export']) && $_GET['export'] === 'cancellations_csv') {
                             <?php foreach ($target['keys'] as $col => $label): ?>
                                 <div class="form-group">
                                     <label><?php echo $label; ?></label>
-                                    <input type="number" name="<?php echo $col; ?>" required>
+                                    <input type="text" name="fields[<?php echo $col; ?>]" required placeholder="New Value">
                                 </div>
                             <?php endforeach; ?>
                             <div class="form-group">
                                 <label>Justification</label>
                                 <textarea name="admin_reason" required placeholder="Describe why this action is necessary..."></textarea>
                             </div>
-                            <button type="submit" name="execute_override" class="btn btn-primary" style="width:100%; cursor:pointer; background: var(--primary-gradient); color: white; border: none; padding: 12px; border-radius: 8px;">Apply Override</button>
+                            <button type="submit" name="execute_override" class="btn btn-primary" style="width:100%; cursor:pointer; background: var(--primary-gradient); color: white; border: none; padding: 12px; border-radius: 8px;">
+                                Execute Override
+                            </button>
                         </form>
                     </div>
                 <?php endforeach; ?>

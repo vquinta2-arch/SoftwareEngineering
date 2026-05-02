@@ -28,19 +28,20 @@ if ($conn->connect_error) {
 // Handle FETCH
 if (isset($_GET['action']) && $_GET['action'] === 'fetch') {
     
-        // Combine Date and Time into a single DATETIME for a precise comparison against NOW().
-        // Only active reservations are shown here; cancellations are retained for analytics/audit.
-    $query = "SELECT r.ClassID, r.UserID, c.Title, f.Facility_Name, u.Email, c.Class_Date, c.Class_Start_Time, c.Class_End_Time
-          FROM Reservations r
-          INNER JOIN Classes c ON r.ClassID = c.ClassID
-          INNER JOIN Users u ON r.UserID = u.UserID
-          INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
-            WHERE r.Status = 'active'
-            AND c.Status = 'active'
-            AND u.Status = 'active'
-            AND f.Status = 'active'
-          AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
-          ORDER BY c.Class_Date ASC, c.Class_Start_Time ASC";
+    // UPDATED QUERY: Removed 'r.Status = active' to show everything.
+    // We still keep f.Status, c.Status, and u.Status active filters if you want 
+    // to only see reservations for valid facilities/classes/users.
+    $query = "SELECT r.ClassID, r.UserID, r.Status, c.Title, f.Facility_Name, f.FacilityID, 
+                     u.Email, c.Class_Date, c.Class_Start_Time, c.Class_End_Time
+              FROM Reservations r
+              INNER JOIN Classes c ON r.ClassID = c.ClassID
+              INNER JOIN Users u ON r.UserID = u.UserID
+              INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
+              WHERE c.Status = 'active'
+              AND u.Status = 'active'
+              AND f.Status = 'active'
+              AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW()
+              ORDER BY c.Class_Date ASC, c.Class_Start_Time ASC";
 
     $result = $conn->query($query);
     
@@ -77,7 +78,6 @@ $conn->close();
             <button class="back-btn" onclick="window.location.href='profile_dual.php'">← Back </button>
         </nav>
     </header>
-    <?php include 'nav_header.php'; ?>
     <style>body { padding-top: 0 !important; }</style>
 
     <div class="container">
@@ -95,6 +95,7 @@ $conn->close();
                         <th>User Email</th>
                         <th>Start Time</th>
                         <th>End Time</th>
+                        <th>Status</th> 
                     </tr>
                 </thead>
                 <tbody id="reservationTableBody">
