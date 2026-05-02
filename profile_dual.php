@@ -106,7 +106,7 @@ $upcomingStmt = $conn->prepare(
      FROM Reservations r
      INNER JOIN Classes c ON r.ClassID = c.ClassID
      INNER JOIN Facilities f ON c.FacilityID = f.FacilityID
-     WHERE r.UserID = ? AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW() AND c.Status = 'active'
+     WHERE r.UserID = ? AND r.Status = 'active' AND TIMESTAMP(c.Class_Date, c.Class_Start_Time) >= NOW() AND c.Status = 'active'
      ORDER BY c.Class_Date, c.Class_Start_Time"
 );
 $upcomingStmt->bind_param("i", $userId);
