@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-session_start();
+require_once 'session_config.php';
 
 $userId = $_SESSION['user_id'] ?? null;
 if (!$userId) {
