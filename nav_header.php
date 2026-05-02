@@ -5,7 +5,7 @@
  * Detects login state and role to show appropriate links.
  */
 
-require_once 'session_congif.php';
+require_once 'session_config.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
