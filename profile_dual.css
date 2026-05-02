@@ -319,11 +319,31 @@ body {
     box-shadow: 0 10px 22px rgba(148, 163, 184, 0.12);
     position: relative;
     overflow: hidden;
+    isolation: isolate;
 }
 
 .mini-badge.is-unlocked {
     transform: translateY(-2px);
     opacity: 1;
+}
+
+.mini-badge::after {
+    content: '♥';
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    font-size: 0.8rem;
+    opacity: 0.45;
+}
+
+.mini-badge-pixel-corner {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 18px;
+    height: 18px;
+    background: rgba(255, 255, 255, 0.72);
+    clip-path: polygon(0 0, 100% 0, 100% 35%, 65% 35%, 65% 65%, 35% 65%, 35% 100%, 0 100%);
 }
 
 .mini-badge-sticker {
@@ -348,6 +368,37 @@ body {
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
+}
+
+.mini-badge-ribbon {
+    display: inline-flex;
+    margin-top: 6px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.82);
+    font-size: 0.68rem;
+    font-weight: 700;
+    position: relative;
+    color: #6b21a8;
+}
+
+.mini-badge-ribbon::before,
+.mini-badge-ribbon::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    width: 8px;
+    height: 8px;
+    background: inherit;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.mini-badge-ribbon::before {
+    left: 6px;
+}
+
+.mini-badge-ribbon::after {
+    right: 6px;
 }
 
 .mini-badge p,
@@ -385,6 +436,17 @@ body {
     box-shadow: 0 18px 36px rgba(15, 23, 42, 0.14);
 }
 
+.achievement-pixel-frame {
+    position: absolute;
+    inset: 8px;
+    border: 2px solid rgba(255, 255, 255, 0.75);
+    border-radius: 22px;
+    pointer-events: none;
+    box-shadow:
+        0 0 0 3px rgba(76, 29, 149, 0.08),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.18);
+}
+
 .achievement-card.is-unlocked {
     opacity: 1;
 }
@@ -411,10 +473,34 @@ body {
     opacity: 0.9;
 }
 
+.achievement-heart {
+    position: absolute;
+    left: 18px;
+    top: 14px;
+    font-size: 0.95rem;
+    opacity: 0.8;
+}
+
 .achievement-icon-wrap {
     position: relative;
     min-width: 78px;
     height: 78px;
+}
+
+.achievement-mascot {
+    position: absolute;
+    left: -8px;
+    top: -10px;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+    font-size: 0.95rem;
+    z-index: 2;
 }
 
 .achievement-icon-badge {
@@ -472,6 +558,14 @@ body {
     text-transform: uppercase;
 }
 
+.achievement-tag {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.56rem;
+    line-height: 1.5;
+    background: rgba(255, 255, 255, 0.78);
+    color: #6d28d9;
+}
+
 .achievement-state.is-unlocked {
     background: rgba(255, 255, 255, 0.72);
     color: #166534;
@@ -485,6 +579,9 @@ body {
 .achievement-card h3 {
     color: #1e293b;
     margin-bottom: 6px;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.82rem;
+    line-height: 1.5;
 }
 
 .achievement-card p {
@@ -493,8 +590,55 @@ body {
     margin-bottom: 8px;
 }
 
+.achievement-ribbon {
+    display: inline-flex;
+    align-items: center;
+    margin-bottom: 10px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.84);
+    color: #be185d;
+    font-size: 0.72rem;
+    font-weight: 700;
+    position: relative;
+}
+
+.achievement-ribbon::before,
+.achievement-ribbon::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    width: 10px;
+    height: 10px;
+    background: inherit;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.achievement-ribbon::before {
+    left: 10px;
+}
+
+.achievement-ribbon::after {
+    right: 10px;
+}
+
 .achievement-footer {
     margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.achievement-sport-icons {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.62);
+    font-size: 0.82rem;
 }
 
 .achievement-progress-text,
@@ -535,6 +679,36 @@ body {
 .tone-gold {
     background: linear-gradient(135deg, #fefce8, #fef3c7);
     border-color: #fcd34d;
+}
+
+.tone-mint .achievement-icon-badge,
+.tone-mint .mini-badge-sticker {
+    background: linear-gradient(135deg, rgba(255,255,255,0.82), rgba(209,250,229,0.92));
+}
+
+.tone-sky .achievement-icon-badge,
+.tone-sky .mini-badge-sticker {
+    background: linear-gradient(135deg, rgba(255,255,255,0.82), rgba(219,234,254,0.92));
+}
+
+.tone-sun .achievement-icon-badge,
+.tone-sun .mini-badge-sticker {
+    background: linear-gradient(135deg, rgba(255,255,255,0.82), rgba(255,237,213,0.92));
+}
+
+.tone-peach .achievement-icon-badge,
+.tone-peach .mini-badge-sticker {
+    background: linear-gradient(135deg, rgba(255,255,255,0.82), rgba(255,228,230,0.92));
+}
+
+.tone-berry .achievement-icon-badge,
+.tone-berry .mini-badge-sticker {
+    background: linear-gradient(135deg, rgba(255,255,255,0.82), rgba(237,233,254,0.95));
+}
+
+.tone-gold .achievement-icon-badge,
+.tone-gold .mini-badge-sticker {
+    background: linear-gradient(135deg, rgba(255,255,255,0.82), rgba(254,243,199,0.96));
 }
 
 /* RIGHT PANEL */
@@ -734,8 +908,10 @@ body {
     .goal-card-header,
     .badge-summary-header,
     .achievement-header,
-    .goal-form-row {
+    .goal-form-row,
+    .achievement-footer {
         flex-direction: column;
+        align-items: flex-start;
     }
 }
 
