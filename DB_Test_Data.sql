@@ -3,6 +3,7 @@ USE FitAustin;
 -- INSERT INTO Users (First_Name, Last_Name, Date_of_Birth, Phone_Number, Email, User_Password) VALUES
 -- Regular user
 -- ('Ethan', 'Moyer', '2005-07-25', '512-555-0001', 'emoyer1@stedwards.edu', 'D3f@ult_Us3r_1!'),
+-- ('Khadeja', 'Mohsin', '2003-09-11', '737-900-2981', 'kmohsin@stedwards.edu', 'Khadeja@123'),
 
 -- Instructors
 -- ('Alice', 'Green', '1990-03-10', '512-555-0002', 'alice@fitaustin.com', 'Al1c3_Gr33n_2026!'),
