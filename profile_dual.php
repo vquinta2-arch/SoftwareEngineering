@@ -65,17 +65,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     $bio = htmlspecialchars(strip_tags($bio), ENT_QUOTES, 'UTF-8');
     
     $newPhotoPath = null;
+    $photoUploadAttempted = isset($_FILES['profile_photo']) && ($_FILES['profile_photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+    $photoUploadFailed = false;
     if (isset($_FILES['profile_photo']) && $_FILES['profile_photo']['error'] === UPLOAD_ERR_OK) {
         $uploadDirRelative = 'uploads/profile_photos';
         $uploadDirAbsolute = __DIR__ . '/' . $uploadDirRelative;
+        $imageInfo = @getimagesize($_FILES['profile_photo']['tmp_name']);
         
         if (!is_dir($uploadDirAbsolute)) mkdir($uploadDirAbsolute, 0775, true);
-        
-        $ext = pathinfo($_FILES['profile_photo']['name'], PATHINFO_EXTENSION);
-        $newFileName = 'user_' . $userId . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
-        $newPhotoPath = $uploadDirRelative . '/' . $newFileName;
-        
-        move_uploaded_file($_FILES['profile_photo']['tmp_name'], __DIR__ . '/' . $newPhotoPath);
+
+        if ($imageInfo !== false) {
+            $extensionMap = [
+                IMAGETYPE_JPEG => 'jpg',
+                IMAGETYPE_PNG => 'png',
+                IMAGETYPE_GIF => 'gif',
+                IMAGETYPE_WEBP => 'webp'
+            ];
+            $imageType = $imageInfo[2] ?? null;
+
+            if (isset($extensionMap[$imageType])) {
+                $newFileName = 'user_' . $userId . '_' . bin2hex(random_bytes(8)) . '.' . $extensionMap[$imageType];
+                $newPhotoPath = $uploadDirRelative . '/' . $newFileName;
+                $destinationPath = __DIR__ . '/' . $newPhotoPath;
+
+                if (!move_uploaded_file($_FILES['profile_photo']['tmp_name'], $destinationPath)) {
+                    $newPhotoPath = null;
+                    $photoUploadFailed = true;
+                }
+            } else {
+                $photoUploadFailed = true;
+            }
+        } else {
+            $photoUploadFailed = true;
+        }
+    } elseif ($photoUploadAttempted) {
+        $photoUploadFailed = true;
     }
 
     if ($newPhotoPath) {
@@ -87,7 +111,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     }
     $stmt->execute();
     $stmt->close();
-    header('Location: profile_dual.php?status=profile_updated');
+    $status = $photoUploadAttempted && $photoUploadFailed ? 'profile_photo_failed' : 'profile_updated';
+    header('Location: profile_dual.php?status=' . $status);
     exit;
 }
 
@@ -112,7 +137,15 @@ $userStmt->close();
 if (!$user) die("User not found");
 
 $initials = strtoupper(substr($user['First_Name'] ?? 'U', 0, 1) . substr($user['Last_Name'] ?? '', 0, 1));
-$profilePhotoUrl = !empty($user['Profile_Photo_Path']) ? $user['Profile_Photo_Path'] : '';
+$profilePhotoUrl = '';
+
+if (!empty($user['Profile_Photo_Path'])) {
+    $candidatePhotoPath = str_replace('\\', '/', $user['Profile_Photo_Path']);
+    $absolutePhotoPath = __DIR__ . '/' . $candidatePhotoPath;
+    if (strpos($candidatePhotoPath, 'uploads/profile_photos/') === 0 && file_exists($absolutePhotoPath)) {
+        $profilePhotoUrl = $candidatePhotoPath . '?v=' . filemtime($absolutePhotoPath);
+    }
+}
 
 // Get upcoming classes
 $upcomingStmt = $conn->prepare(
@@ -145,8 +178,16 @@ $totalCompleted = $countStmt->get_result()->fetch_assoc()['cnt'];
 $countStmt->close();
 
 $badgeProgress = getUserBadgeProgress($conn, $userId);
-$monthlyStats = $badgeProgress['monthly'];
-$badges = $badgeProgress['badges'];
+$progressSummary = getUserProgressSummary($conn, $userId);
+$monthlyStats = $progressSummary['monthly'];
+$badges = $progressSummary['badges'];
+$upcomingTotal = count($todayClasses) + count($futureClasses);
+$badgeCount = $progressSummary['badge_count'];
+$xpTotal = $progressSummary['xp_total'];
+$level = $progressSummary['level'];
+$streakDays = $progressSummary['current_streak'];
+$rankLabel = $progressSummary['rank_label'];
+
 $badgeThemes = [
     'first_class' => ['emoji' => '🌱', 'tone' => 'mint', 'tag' => 'Starter', 'mascot' => '🐰', 'ribbon' => 'Tiny Bloom', 'spark' => '💚'],
     'momentum' => ['emoji' => '⚡', 'tone' => 'sky', 'tag' => 'Energy', 'mascot' => '🐱', 'ribbon' => 'Zoom Mode', 'spark' => '💙'],
@@ -204,19 +245,59 @@ $conn->close();
     <div class="dashboard-wrapper">
         <div class="left-panel">
             <div class="profile-card">
-                <div class="profile-avatar-wrap">
-                    <?php if ($profilePhotoUrl): ?>
-                        <img src="<?php echo htmlspecialchars($profilePhotoUrl); ?>" alt="Profile" class="profile-avatar">
-                    <?php else: ?>
-                        <div class="profile-avatar-fallback"><?php echo $initials; ?></div>
-                    <?php endif; ?>
+                <div class="profile-card-frame frame-top-left"></div>
+                <div class="profile-card-frame frame-bottom-right"></div>
+                <div class="profile-hero-row">
+                    <div class="profile-avatar-wrap profile-avatar-demo-wrap">
+                        <?php if ($profilePhotoUrl): ?>
+                            <img src="<?php echo htmlspecialchars($profilePhotoUrl); ?>" alt="Profile" class="profile-avatar" id="profileAvatarPreview">
+                        <?php else: ?>
+                            <img src="" alt="Profile" class="profile-avatar is-hidden" id="profileAvatarPreview">
+                            <div class="profile-avatar-fallback profile-avatar-demo" id="profileAvatarFallback"><?php echo $initials; ?></div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="profile-hero-copy">
+                        <h1><?php echo htmlspecialchars($user['First_Name'] . ' ' . ($user['Last_Name'] ?? '')); ?></h1>
+                        <p class="profile-level-text">Level <?php echo $level; ?></p>
+                        <p><?php echo htmlspecialchars($user['Email']); ?></p>
+                    </div>
                 </div>
-                <h1><?php echo htmlspecialchars($user['First_Name']); ?> 👋</h1>
-                <p><?php echo htmlspecialchars($user['Email']); ?></p>
+
+                <div class="profile-power-grid">
+                    <div class="power-chip">
+                        <span class="power-chip-icon">✨</span>
+                        <div>
+                            <strong><?php echo $xpTotal; ?> XP</strong>
+                            <span>Total XP</span>
+                        </div>
+                    </div>
+                    <div class="power-chip">
+                        <span class="power-chip-icon">🥉</span>
+                        <div>
+                            <strong><?php echo htmlspecialchars($rankLabel); ?></strong>
+                            <span>Rank</span>
+                        </div>
+                    </div>
+                    <div class="power-chip">
+                        <span class="power-chip-icon">🎖️</span>
+                        <div>
+                            <strong><?php echo $badgeCount; ?> Badges</strong>
+                            <span>Unlocked</span>
+                        </div>
+                    </div>
+                    <div class="power-chip">
+                        <span class="power-chip-icon">🔥</span>
+                        <div>
+                            <strong><?php echo $streakDays; ?> Days</strong>
+                            <span>Streak</span>
+                        </div>
+                    </div>
+                </div>
 
                 <form method="POST" enctype="multipart/form-data" class="profile-edit-form">
                     <label for="profile_photo" class="btn btn-secondary btn-upload-photo"><i class="fas fa-camera"></i> Change Photo</label>
-                    <input type="file" id="profile_photo" name="profile_photo" hidden>
+                    <input type="file" id="profile_photo" name="profile_photo" class="file-input-hidden" accept="image/png,image/jpeg,image/gif,image/webp">
+                    <p class="photo-file-name" id="photoFileName">PNG, JPG, GIF, or WebP</p>
                     <textarea name="profile_bio" maxlength="500" class="bio-textarea"><?php echo htmlspecialchars($user['Profile_Bio'] ?? ''); ?></textarea>
                     <button type="submit" name="update_profile" class="btn btn-primary"><i class="fas fa-save"></i> Save Profile</button>
                 </form>
@@ -243,11 +324,20 @@ $conn->close();
             </div>
 
             <div class="stats-card">
-                <div class="stat"><h3><?php echo count($todayClasses) + count($futureClasses); ?></h3><p>Upcoming</p></div>
-                <div class="stat">
-                    <h3><?php echo $totalCompleted; ?></h3>
-                    <p>Completed</p>
-                    <a href="view_history.php" style="font-size: 0.7rem; color: var(--accent-blue); text-decoration: none;">View History</a>
+                <div class="stats-grid">
+                    <div class="stat stat-tile">
+                        <h3><?php echo $upcomingTotal; ?></h3>
+                        <p>Upcoming</p>
+                    </div>
+                    <div class="stat stat-tile">
+                        <h3><?php echo $totalCompleted; ?></h3>
+                        <p>Completed</p>
+                        <a href="view_history.php" class="stat-link">View History</a>
+                    </div>
+                    <div class="stat stat-tile">
+                        <h3><?php echo $badgeCount; ?></h3>
+                        <p>Badges Earned</p>
+                    </div>
                 </div>
             </div>
 
@@ -323,51 +413,8 @@ $conn->close();
                 <?php endforeach; ?>
             </div>
 
-            <div class="panel-section achievements-panel">
-                <div class="achievement-header">
-                    <h2><i class="fas fa-medal"></i> Badges & Milestones</h2>
-                    <p>Progress markers that react to how often you show up.</p>
-                </div>
-                <div class="achievement-grid">
-                    <?php foreach ($badges as $badge): ?>
-                        <?php $theme = $badgeThemes[$badge['key']] ?? ['emoji' => '✨', 'tone' => 'mint', 'tag' => 'Badge']; ?>
-                        <article class="achievement-card tone-<?php echo htmlspecialchars($theme['tone']); ?> <?php echo $badge['unlocked'] ? 'is-unlocked' : 'is-locked'; ?>">
-                            <div class="achievement-pixel-frame"></div>
-                            <div class="achievement-sparkle"><?php echo $badge['unlocked'] ? '✨' : '💭'; ?></div>
-                            <div class="achievement-heart"><?php echo htmlspecialchars($theme['spark']); ?></div>
-                            <div class="achievement-icon-wrap">
-                                <div class="achievement-mascot"><?php echo htmlspecialchars($theme['mascot']); ?></div>
-                                <div class="achievement-icon-badge"><?php echo htmlspecialchars($theme['emoji']); ?></div>
-                                <div class="achievement-icon">
-                                    <i class="fas <?php echo htmlspecialchars($badge['icon']); ?>"></i>
-                                </div>
-                            </div>
-                            <div class="achievement-copy">
-                                <div class="achievement-topline">
-                                    <span class="achievement-tag"><?php echo htmlspecialchars($theme['tag']); ?></span>
-                                    <span class="achievement-state <?php echo $badge['unlocked'] ? 'is-unlocked' : 'is-locked'; ?>">
-                                        <?php echo $badge['unlocked'] ? 'Unlocked' : 'In Progress'; ?>
-                                    </span>
-                                </div>
-                                <div class="achievement-ribbon"><?php echo htmlspecialchars($theme['ribbon']); ?></div>
-                                <h3><?php echo htmlspecialchars($badge['label']); ?></h3>
-                                <p><?php echo htmlspecialchars($badge['description']); ?></p>
-                                <div class="achievement-footer">
-                                    <div class="achievement-sport-icons" aria-hidden="true">
-                                        <span>🏃</span>
-                                        <span>💪</span>
-                                        <span>🎀</span>
-                                    </div>
-                                    <span class="achievement-progress-text"><?php echo htmlspecialchars($badge['progress_text']); ?></span>
-                                </div>
-                            </div>
-                        </article>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-
             <!-- Class History Section -->
-            <div class="panel-section">
+            <div class="panel-section history-panel">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
                     <h2><i class="fas fa-history"></i> Class History</h2>
                     <a href="view_history.php" style="font-size: 0.8rem; color: var(--accent-blue); text-decoration: none;">View All</a>
@@ -414,6 +461,49 @@ $conn->close();
                     <?php endif; ?>
                 </div>
             </div>
+
+            <div class="panel-section achievements-panel">
+                <div class="achievement-header">
+                    <h2><i class="fas fa-medal"></i> Badges & Milestones</h2>
+                    <p>Progress markers that react to how often you show up.</p>
+                </div>
+                <div class="achievement-grid">
+                    <?php foreach ($badges as $badge): ?>
+                        <?php $theme = $badgeThemes[$badge['key']] ?? ['emoji' => '✨', 'tone' => 'mint', 'tag' => 'Badge']; ?>
+                        <article class="achievement-card tone-<?php echo htmlspecialchars($theme['tone']); ?> <?php echo $badge['unlocked'] ? 'is-unlocked' : 'is-locked'; ?>">
+                            <div class="achievement-pixel-frame"></div>
+                            <div class="achievement-sparkle"><?php echo $badge['unlocked'] ? '✨' : '💭'; ?></div>
+                            <div class="achievement-heart"><?php echo htmlspecialchars($theme['spark']); ?></div>
+                            <div class="achievement-icon-wrap">
+                                <div class="achievement-mascot"><?php echo htmlspecialchars($theme['mascot']); ?></div>
+                                <div class="achievement-icon-badge"><?php echo htmlspecialchars($theme['emoji']); ?></div>
+                                <div class="achievement-icon">
+                                    <i class="fas <?php echo htmlspecialchars($badge['icon']); ?>"></i>
+                                </div>
+                            </div>
+                            <div class="achievement-copy">
+                                <div class="achievement-topline">
+                                    <span class="achievement-tag"><?php echo htmlspecialchars($theme['tag']); ?></span>
+                                    <span class="achievement-state <?php echo $badge['unlocked'] ? 'is-unlocked' : 'is-locked'; ?>">
+                                        <?php echo $badge['unlocked'] ? 'Unlocked' : 'In Progress'; ?>
+                                    </span>
+                                </div>
+                                <div class="achievement-ribbon"><?php echo htmlspecialchars($theme['ribbon']); ?></div>
+                                <h3><?php echo htmlspecialchars($badge['label']); ?></h3>
+                                <p><?php echo htmlspecialchars($badge['description']); ?></p>
+                                <div class="achievement-footer">
+                                    <div class="achievement-sport-icons" aria-hidden="true">
+                                        <span>🏃</span>
+                                        <span>💪</span>
+                                        <span>🎀</span>
+                                    </div>
+                                    <span class="achievement-progress-text"><?php echo htmlspecialchars($badge['progress_text']); ?></span>
+                                </div>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -427,6 +517,9 @@ $conn->close();
             if (status === 'profile_updated') {
                 banner.textContent = "Profile Updated Successfully";
                 banner.className = "status-banner is-visible is-success";
+            } else if (status === 'profile_photo_failed') {
+                banner.textContent = "Profile saved, but the photo upload failed. Try a PNG, JPG, GIF, or WebP image.";
+                banner.className = "status-banner is-visible is-error";
             } else if (status === 'goal_updated') {
                 banner.textContent = "Monthly attendance goal updated.";
                 banner.className = "status-banner is-visible is-success";
@@ -436,6 +529,39 @@ $conn->close();
             }
             
             setTimeout(() => banner.classList.remove('is-visible'), 3000);
+        }
+
+        const photoInput = document.getElementById('profile_photo');
+        const photoFileName = document.getElementById('photoFileName');
+        const photoPreview = document.getElementById('profileAvatarPreview');
+        const photoFallback = document.getElementById('profileAvatarFallback');
+
+        if (photoInput) {
+            photoInput.addEventListener('change', () => {
+                const file = photoInput.files && photoInput.files[0];
+                if (!file) {
+                    if (photoFileName) {
+                        photoFileName.textContent = 'PNG, JPG, GIF, or WebP';
+                    }
+                    return;
+                }
+
+                if (photoFileName) {
+                    photoFileName.textContent = file.name;
+                }
+
+                if (!file.type.startsWith('image/') || !photoPreview) {
+                    return;
+                }
+
+                const objectUrl = URL.createObjectURL(file);
+                photoPreview.src = objectUrl;
+                photoPreview.classList.remove('is-hidden');
+                if (photoFallback) {
+                    photoFallback.classList.add('is-hidden');
+                }
+                photoPreview.onload = () => URL.revokeObjectURL(objectUrl);
+            });
         }
     </script>
 </body>
